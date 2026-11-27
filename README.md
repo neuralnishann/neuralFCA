@@ -4,7 +4,7 @@
 
 <img src="assets/badges/python.svg" alt="Python 3.14.7">&nbsp;<img src="assets/badges/pytorch.svg" alt="PyTorch 2.15.0">&nbsp;<img src="assets/badges/scikit_learn.svg" alt="scikit-learn 1.9.1">&nbsp;<img src="assets/badges/fcapy.svg" alt="FCApy 0.1.4.5">&nbsp;<img src="assets/badges/xgboost.svg" alt="XGBoost 3.4.1">&nbsp;<img src="assets/badges/numpy.svg" alt="NumPy 2.5.5">&nbsp;<img src="assets/badges/pandas.svg" alt="pandas 3.1.1">&nbsp;<img src="assets/badges/matplotlib.svg" alt="Matplotlib 3.11.2">&nbsp;<img src="assets/badges/tests.svg" alt="self-checks 7/7 passing">
 
-**S. M. Gazzali Arafat Nishan**
+**S M Gazzali Arafat Nishan**
 
 Faculty of Computer Science (FCS) · National Research University Higher School of Economics
 
