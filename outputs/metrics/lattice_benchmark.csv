@@ -1,0 +1,7 @@
+n_attributes,direct_time_s,direct_n_concepts_k,sofia_n_concepts_full,sofia_time_s,sofia_timed_out,sofia_covers_all_k,cbo_n_concepts_full,cbo_time_s,cbo_timed_out,cbo_covers_all_k,direct_equals_cbo_k
+4,0.0003768330007005716,14,16.0,0.010221709000688861,False,True,16.0,0.01567550000072515,False,False,True
+6,0.0005313340006978251,41,64.0,0.055304125000475324,False,True,64.0,0.07199658299941802,False,False,True
+8,0.0008406249999097781,85,96.0,0.09788691700123309,False,False,189.0,0.518800874999215,False,False,True
+10,0.0013711669998883735,166,,,False,False,,,False,False,
+12,0.002090374999170308,287,,,False,False,,,False,False,
+23,0.015495583000301849,2016,,,False,False,,,False,False,

@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editors and OS
+.vscode/
+.DS_Store
+
+# Notebook/runtime files
+.ipynb_checkpoints/
+*.pyc
+
+# Generated project artifacts — committed on purpose: they are part of the
+# submission (metrics, figures, saved concept-level explanations)
+# outputs/
+# reports/
+
+# Python packaging
+*.egg-info/
+build/
+
+# LaTeX build artifacts (recreated by pdflatex; keep .tex and .pdf only)
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+
+# Editable sources stay on the local computer; only the compiled PDFs go to GitHub
+reports/*.tex
+reports/*.pptx
+
+# Generated binarized context (recreated by notebook 01 / src.experiments)
+data/processed/*.csv
+
+# Course-provided reference material — local copies only, not part of the
+# submission deliverables
+course/
+NeuralFCA*.ipynb
+neural_lib62.py

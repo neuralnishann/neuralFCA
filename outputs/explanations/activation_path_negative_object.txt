@@ -1,0 +1,260 @@
+{
+  "attributes_present": [
+    "Age in (25, 37]",
+    "BMI in (29.6, 34.7]",
+    "BloodPressure > 76",
+    "DiabetesPedigreeFunction > 0.5453",
+    "Glucose in (105.7, 129]",
+    "Insulin > 125",
+    "Pregnancies in (2, 5]",
+    "SkinThickness <= 28"
+  ],
+  "n_concepts_fired": 17,
+  "concepts": [
+    {
+      "concept": "C24",
+      "label": "",
+      "intent": "BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5",
+      "level": 3,
+      "activation": 0.9999903440475464,
+      "purity_positive": 0.48441926345609065,
+      "weights_to_classes": {
+        "0": 3.6404569149017334,
+        "1": -2.640463352203369
+      },
+      "attention": 0.12045050412416458,
+      "contribution": 0.438490629196167
+    },
+    {
+      "concept": "C15",
+      "label": "",
+      "intent": "Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+      "level": 3,
+      "activation": 1.0,
+      "purity_positive": 0.4796747967479675,
+      "weights_to_classes": {
+        "0": 1.4757888317108154,
+        "1": -0.4758225679397583
+      },
+      "attention": 0.22740310430526733,
+      "contribution": 0.33559897541999817
+    },
+    {
+      "concept": "C25",
+      "label": "",
+      "intent": "DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5",
+      "level": 3,
+      "activation": 1.0,
+      "purity_positive": 0.47282608695652173,
+      "weights_to_classes": {
+        "0": 3.573326826095581,
+        "1": -2.5733306407928467
+      },
+      "attention": 0.04467450827360153,
+      "contribution": 0.15963661670684814
+    },
+    {
+      "concept": "C27",
+      "label": "",
+      "intent": "Glucose > 129 OR Insulin > 125 OR Pregnancies > 5",
+      "level": 3,
+      "activation": 0.051092587411403656,
+      "purity_positive": 0.5075528700906344,
+      "weights_to_classes": {
+        "0": 2.087829351425171,
+        "1": -1.0878307819366455
+      },
+      "attention": 0.02717854641377926,
+      "contribution": 0.00289920624345541
+    },
+    {
+      "concept": "C13",
+      "label": "",
+      "intent": "Age > 37 OR BMI in (29.6, 34.7] OR Glucose > 129",
+      "level": 3,
+      "activation": 0.04218663275241852,
+      "purity_positive": 0.4783783783783784,
+      "weights_to_classes": {
+        "0": 5.211416244506836,
+        "1": -4.211424827575684
+      },
+      "attention": 0.006841386668384075,
+      "contribution": 0.001504093175753951
+    },
+    {
+      "concept": "C11",
+      "label": "Age in (25, 37]",
+      "intent": "Age > 37 OR Age in (25, 37] OR Glucose > 129",
+      "level": 3,
+      "activation": 0.02571490779519081,
+      "purity_positive": 0.4506024096385542,
+      "weights_to_classes": {
+        "0": 6.7885661125183105,
+        "1": -5.788578510284424
+      },
+      "attention": 0.0027946103364229202,
+      "contribution": 0.00048784774844534695
+    },
+    {
+      "concept": "C14",
+      "label": "",
+      "intent": "Age > 37 OR BloodPressure > 76 OR Glucose > 129",
+      "level": 3,
+      "activation": 0.9830015897750854,
+      "purity_positive": 0.49570200573065903,
+      "weights_to_classes": {
+        "0": 1.2441881895065308,
+        "1": -0.24418988823890686
+      },
+      "attention": 0.0003850914363283664,
+      "contribution": 0.00047098181676119566
+    },
+    {
+      "concept": "C6",
+      "label": "DiabetesPedigreeFunction > 0.5453",
+      "intent": "DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+      "level": 2,
+      "activation": 0.9995679259300232,
+      "purity_positive": 0.5179153094462541,
+      "weights_to_classes": {
+        "0": 0.295274555683136,
+        "1": 0.7047237753868103
+      },
+      "attention": 0.0009629965643398464,
+      "contribution": 0.00028422553441487253
+    },
+    {
+      "concept": "C28",
+      "label": "",
+      "intent": "Glucose > 129 OR Insulin > 125 OR SkinThickness > 30",
+      "level": 3,
+      "activation": 0.017307961359620094,
+      "purity_positive": 0.48942598187311176,
+      "weights_to_classes": {
+        "0": 4.69404411315918,
+        "1": -3.6940414905548096
+      },
+      "attention": 0.0014396698679775,
+      "contribution": 0.00011696502042468637
+    },
+    {
+      "concept": "C7",
+      "label": "Glucose in (105.7, 129]",
+      "intent": "Glucose > 129 OR Glucose in (105.7, 129]",
+      "level": 2,
+      "activation": 0.05293389409780502,
+      "purity_positive": 0.4609375,
+      "weights_to_classes": {
+        "0": 1.0526140928268433,
+        "1": -0.05261160805821419
+      },
+      "attention": 2.444369238219224e-05,
+      "contribution": 1.3619771834783023e-06
+    },
+    {
+      "concept": "C23",
+      "label": "",
+      "intent": "BMI in (29.6, 34.7] OR Glucose > 129 OR Pregnancies > 5",
+      "level": 3,
+      "activation": 0.0022108005359768867,
+      "purity_positive": 0.4712328767123288,
+      "weights_to_classes": {
+        "0": 2.754986047744751,
+        "1": -1.7549842596054077
+      },
+      "attention": 6.858040433144197e-05,
+      "contribution": 4.1770437064769794e-07
+    },
+    {
+      "concept": "C26",
+      "label": "",
+      "intent": "Glucose > 129 OR Glucose in (105.7, 129] OR Insulin > 125",
+      "level": 3,
+      "activation": 0.0001985407288884744,
+      "purity_positive": 0.457286432160804,
+      "weights_to_classes": {
+        "0": 6.009888648986816,
+        "1": -5.0098958015441895
+      },
+      "attention": 3.729917079908773e-05,
+      "contribution": 4.450565782576632e-08
+    },
+    {
+      "concept": "C16",
+      "label": "",
+      "intent": "Age > 37 OR Glucose > 129 OR Insulin > 125",
+      "level": 3,
+      "activation": 0.006438917014747858,
+      "purity_positive": 0.5044776119402985,
+      "weights_to_classes": {
+        "0": 0.8422372341156006,
+        "1": 0.15776289999485016
+      },
+      "attention": 4.793003881786717e-06,
+      "contribution": 2.5992919816530957e-08
+    },
+    {
+      "concept": "C4",
+      "label": "BMI in (29.6, 34.7]",
+      "intent": "BMI in (29.6, 34.7] OR Glucose > 129",
+      "level": 2,
+      "activation": 0.007215780671685934,
+      "purity_positive": 0.4983922829581994,
+      "weights_to_classes": {
+        "0": 0.8583685755729675,
+        "1": 0.14163416624069214
+      },
+      "attention": 2.414514256088296e-06,
+      "contribution": 1.4955016780504593e-08
+    },
+    {
+      "concept": "C22",
+      "label": "",
+      "intent": "BMI in (29.6, 34.7] OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+      "level": 3,
+      "activation": 3.6311870644567534e-05,
+      "purity_positive": 0.45707070707070707,
+      "weights_to_classes": {
+        "0": 7.208720684051514,
+        "1": -6.208734512329102
+      },
+      "attention": 5.166557912161807e-06,
+      "contribution": 1.3524092956629374e-09
+    },
+    {
+      "concept": "C8",
+      "label": "Insulin > 125",
+      "intent": "Glucose > 129 OR Insulin > 125",
+      "level": 2,
+      "activation": 0.012711668387055397,
+      "purity_positive": 0.5551181102362205,
+      "weights_to_classes": {
+        "0": -3.3773269653320312,
+        "1": 4.377323627471924
+      },
+      "attention": 0.0028195767663419247,
+      "contribution": -0.00012104854249628261
+    },
+    {
+      "concept": "C5",
+      "label": "BloodPressure > 76",
+      "intent": "BloodPressure > 76 OR Glucose > 129",
+      "level": 2,
+      "activation": 0.9911741614341736,
+      "purity_positive": 0.5136054421768708,
+      "weights_to_classes": {
+        "0": -2.826173782348633,
+        "1": 3.8261709213256836
+      },
+      "attention": 0.06750565022230148,
+      "contribution": -0.18909887969493866
+    }
+  ],
+  "class_probabilities": {
+    "0": 0.6564178466796875,
+    "1": 0.3435821235179901
+  },
+  "decision_threshold": 0.37999999999999995,
+  "predicted": "0",
+  "sentence": "The object has Age in (25, 37], BMI in (29.6, 34.7], BloodPressure > 76, DiabetesPedigreeFunction > 0.5453, Glucose in (105.7, 129], Insulin > 125, Pregnancies in (2, 5], SkinThickness <= 28. It activates 17 of 30 concept neurons; the strongest support for class '0' comes from 'BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5' (+0.44), 'Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129' (+0.34), 'DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5' (+0.16). Class probabilities: 0 = 0.66, 1 = 0.34; by its positive-class probability 0.34 compared with the tuned threshold 0.38 the network predicts '0' (true: '0')."
+}

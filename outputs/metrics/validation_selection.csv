@@ -1,0 +1,10 @@
+variant,val_f1,params
+default + tuned threshold,0.7289719626168224,215
+two-sided selection: purity_any,0.6888888888888889,208
+two-sided selection: weighted_any@0.75,0.68,206
+f1_any + balanced loss + threshold,0.68,201
+default (one-sided F1 selection),0.6666666666666666,215
+two-sided selection: f1_any,0.6666666666666666,201
+weighted_any@0.50 + both levers,0.6666666666666666,193
+default + balanced class loss,0.6545454545454545,215
+two-sided selection: weighted_any@0.50,0.6274509803921569,193

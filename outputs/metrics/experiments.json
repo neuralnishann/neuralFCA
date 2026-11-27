@@ -1,0 +1,2148 @@
+{
+  "main": {
+    "row": {
+      "model": "NeuralFCA(pima|percentile|f1|sigmoid|condprob|N=30|gated|rs=42)",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "n_concepts": 30,
+      "n_params": 215,
+      "n_connections": 185,
+      "coverage": 0.9635416666666666,
+      "avg_extent": 337.5,
+      "decision_threshold": 0.37999999999999995,
+      "train_time_s": 1.4687279999998282
+    },
+    "lattice": {
+      "algorithm": "direct",
+      "build_time_s": 0.014952833000279497,
+      "n_candidates": 2047,
+      "n_concepts_kept": 2016,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "avg_extent": 337.5
+    },
+    "network": {
+      "n_params": 215,
+      "n_connections": 185,
+      "n_levels": 3,
+      "level_sizes": [
+        1,
+        9,
+        20
+      ],
+      "train_time_s": 1.4687279999998282,
+      "n_epochs": 3000
+    },
+    "metrics": {
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015
+    }
+  },
+  "lattice_validation": {
+    "n_attributes": 6,
+    "n_direct": 41.0,
+    "t_direct_s": 0.0005362499996408587,
+    "n_Sofia": 41.0,
+    "match_Sofia": 1.0,
+    "n_CbO": 41.0,
+    "match_CbO": 1.0
+  },
+  "lattice_benchmark": [
+    {
+      "n_attributes": 4,
+      "direct_time_s": 0.0003768330007005716,
+      "direct_n_concepts_k": 14,
+      "sofia_n_concepts_full": 16.0,
+      "sofia_time_s": 0.010221709000688861,
+      "sofia_timed_out": false,
+      "sofia_covers_all_k": true,
+      "cbo_n_concepts_full": 16.0,
+      "cbo_time_s": 0.01567550000072515,
+      "cbo_timed_out": false,
+      "cbo_covers_all_k": false,
+      "direct_equals_cbo_k": true
+    },
+    {
+      "n_attributes": 6,
+      "direct_time_s": 0.0005313340006978251,
+      "direct_n_concepts_k": 41,
+      "sofia_n_concepts_full": 64.0,
+      "sofia_time_s": 0.055304125000475324,
+      "sofia_timed_out": false,
+      "sofia_covers_all_k": true,
+      "cbo_n_concepts_full": 64.0,
+      "cbo_time_s": 0.07199658299941802,
+      "cbo_timed_out": false,
+      "cbo_covers_all_k": false,
+      "direct_equals_cbo_k": true
+    },
+    {
+      "n_attributes": 8,
+      "direct_time_s": 0.0008406249999097781,
+      "direct_n_concepts_k": 85,
+      "sofia_n_concepts_full": 96.0,
+      "sofia_time_s": 0.09788691700123309,
+      "sofia_timed_out": false,
+      "sofia_covers_all_k": false,
+      "cbo_n_concepts_full": 189.0,
+      "cbo_time_s": 0.518800874999215,
+      "cbo_timed_out": false,
+      "cbo_covers_all_k": false,
+      "direct_equals_cbo_k": true
+    },
+    {
+      "n_attributes": 10,
+      "direct_time_s": 0.0013711669998883735,
+      "direct_n_concepts_k": 166,
+      "sofia_n_concepts_full": NaN,
+      "sofia_time_s": NaN,
+      "sofia_timed_out": false,
+      "sofia_covers_all_k": false,
+      "cbo_n_concepts_full": NaN,
+      "cbo_time_s": NaN,
+      "cbo_timed_out": false,
+      "cbo_covers_all_k": false,
+      "direct_equals_cbo_k": NaN
+    },
+    {
+      "n_attributes": 12,
+      "direct_time_s": 0.002090374999170308,
+      "direct_n_concepts_k": 287,
+      "sofia_n_concepts_full": NaN,
+      "sofia_time_s": NaN,
+      "sofia_timed_out": false,
+      "sofia_covers_all_k": false,
+      "cbo_n_concepts_full": NaN,
+      "cbo_time_s": NaN,
+      "cbo_timed_out": false,
+      "cbo_covers_all_k": false,
+      "direct_equals_cbo_k": NaN
+    },
+    {
+      "n_attributes": 23,
+      "direct_time_s": 0.015495583000301849,
+      "direct_n_concepts_k": 2016,
+      "sofia_n_concepts_full": NaN,
+      "sofia_time_s": NaN,
+      "sofia_timed_out": false,
+      "sofia_covers_all_k": false,
+      "cbo_n_concepts_full": NaN,
+      "cbo_time_s": NaN,
+      "cbo_timed_out": false,
+      "cbo_covers_all_k": false,
+      "direct_equals_cbo_k": NaN
+    }
+  ],
+  "binarization": [
+    {
+      "strategy": "fixed",
+      "|M|": 24,
+      "n_concepts_kept": 679,
+      "n_selected": 30,
+      "accuracy": 0.703125,
+      "f1": 0.5210084033613446,
+      "precision": 0.5961538461538461,
+      "recall": 0.4626865671641791,
+      "roc_auc": 0.7514626865671642
+    },
+    {
+      "strategy": "percentile",
+      "|M|": 23,
+      "n_concepts_kept": 2016,
+      "n_selected": 30,
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015
+    },
+    {
+      "strategy": "entropy",
+      "|M|": 24,
+      "n_concepts_kept": 1976,
+      "n_selected": 30,
+      "accuracy": 0.6822916666666666,
+      "f1": 0.5040650406504065,
+      "precision": 0.5535714285714286,
+      "recall": 0.4626865671641791,
+      "roc_auc": 0.7467462686567163
+    },
+    {
+      "strategy": "domain",
+      "|M|": 36,
+      "n_concepts_kept": 746,
+      "n_selected": 30,
+      "accuracy": 0.71875,
+      "f1": 0.5846153846153846,
+      "precision": 0.6031746031746031,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.8033432835820896
+    }
+  ],
+  "binarization_grid": [
+    {
+      "strategy": "percentile",
+      "n_bins": 2,
+      "|M|": 16,
+      "n_concepts_kept": 576,
+      "n_selected": 30,
+      "accuracy": 0.71875,
+      "f1": 0.49056603773584906,
+      "precision": 0.6666666666666666,
+      "recall": 0.3880597014925373,
+      "roc_auc": 0.7912835820895523
+    },
+    {
+      "strategy": "percentile",
+      "n_bins": 3,
+      "|M|": 23,
+      "n_concepts_kept": 2016,
+      "n_selected": 30,
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015
+    },
+    {
+      "strategy": "percentile",
+      "n_bins": 4,
+      "|M|": 32,
+      "n_concepts_kept": 5317,
+      "n_selected": 30,
+      "accuracy": 0.7395833333333334,
+      "f1": 0.5614035087719298,
+      "precision": 0.6808510638297872,
+      "recall": 0.47761194029850745,
+      "roc_auc": 0.7794626865671642
+    },
+    {
+      "strategy": "fixed",
+      "n_bins": 2,
+      "|M|": 16,
+      "n_concepts_kept": 183,
+      "n_selected": 30,
+      "accuracy": 0.6875,
+      "f1": 0.5161290322580645,
+      "precision": 0.5614035087719298,
+      "recall": 0.47761194029850745,
+      "roc_auc": 0.7257313432835821
+    },
+    {
+      "strategy": "fixed",
+      "n_bins": 3,
+      "|M|": 24,
+      "n_concepts_kept": 679,
+      "n_selected": 30,
+      "accuracy": 0.703125,
+      "f1": 0.5210084033613446,
+      "precision": 0.5961538461538461,
+      "recall": 0.4626865671641791,
+      "roc_auc": 0.7514626865671642
+    },
+    {
+      "strategy": "fixed",
+      "n_bins": 4,
+      "|M|": 32,
+      "n_concepts_kept": 1435,
+      "n_selected": 30,
+      "accuracy": 0.6614583333333334,
+      "f1": 0.32989690721649484,
+      "precision": 0.5333333333333333,
+      "recall": 0.23880597014925373,
+      "roc_auc": 0.6888358208955224
+    },
+    {
+      "strategy": "entropy",
+      "n_bins": 2,
+      "|M|": 16,
+      "n_concepts_kept": 441,
+      "n_selected": 30,
+      "accuracy": 0.7083333333333334,
+      "f1": 0.5409836065573771,
+      "precision": 0.6,
+      "recall": 0.4925373134328358,
+      "roc_auc": 0.7325970149253731
+    },
+    {
+      "strategy": "entropy",
+      "n_bins": 3,
+      "|M|": 24,
+      "n_concepts_kept": 1976,
+      "n_selected": 30,
+      "accuracy": 0.6822916666666666,
+      "f1": 0.5040650406504065,
+      "precision": 0.5535714285714286,
+      "recall": 0.4626865671641791,
+      "roc_auc": 0.7467462686567163
+    },
+    {
+      "strategy": "entropy",
+      "n_bins": 4,
+      "|M|": 32,
+      "n_concepts_kept": 4918,
+      "n_selected": 30,
+      "accuracy": 0.6875,
+      "f1": 0.5384615384615384,
+      "precision": 0.5555555555555556,
+      "recall": 0.5223880597014925,
+      "roc_auc": 0.7387462686567164
+    },
+    {
+      "strategy": "domain",
+      "n_bins": 2,
+      "|M|": 36,
+      "n_concepts_kept": 746,
+      "n_selected": 30,
+      "accuracy": 0.71875,
+      "f1": 0.5846153846153846,
+      "precision": 0.6031746031746031,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.8033432835820896
+    }
+  ],
+  "selection": [
+    {
+      "metric": "f1",
+      "alpha": 0.5,
+      "n_selected": 30,
+      "avg_purity": 0.49941585875618005,
+      "coverage": 0.9635416666666666,
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015
+    },
+    {
+      "metric": "purity",
+      "alpha": 0.5,
+      "n_selected": 30,
+      "avg_purity": 0.5101522960036577,
+      "coverage": 0.9600694444444444,
+      "accuracy": 0.6875,
+      "f1": 0.4915254237288136,
+      "precision": 0.5686274509803921,
+      "recall": 0.43283582089552236,
+      "roc_auc": 0.7453134328358209
+    },
+    {
+      "metric": "stability",
+      "alpha": 0.5,
+      "n_selected": 30,
+      "avg_purity": 0.341274878865514,
+      "coverage": 1.0,
+      "accuracy": 0.7447916666666666,
+      "f1": 0.5950413223140496,
+      "precision": 0.6666666666666666,
+      "recall": 0.5373134328358209,
+      "roc_auc": 0.8131940298507463
+    },
+    {
+      "metric": "weighted",
+      "alpha": 0.25,
+      "n_selected": 30,
+      "avg_purity": 0.39887017026901433,
+      "coverage": 1.0,
+      "accuracy": 0.7239583333333334,
+      "f1": 0.576,
+      "precision": 0.6206896551724138,
+      "recall": 0.5373134328358209,
+      "roc_auc": 0.8203582089552238
+    },
+    {
+      "metric": "weighted",
+      "alpha": 0.5,
+      "n_selected": 30,
+      "avg_purity": 0.4533835605214472,
+      "coverage": 0.9704861111111112,
+      "accuracy": 0.7395833333333334,
+      "f1": 0.6153846153846154,
+      "precision": 0.6349206349206349,
+      "recall": 0.5970149253731343,
+      "roc_auc": 0.8102686567164179
+    },
+    {
+      "metric": "weighted",
+      "alpha": 0.75,
+      "n_selected": 30,
+      "avg_purity": 0.49941585875618005,
+      "coverage": 0.9635416666666666,
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015
+    }
+  ],
+  "selection_strategy": [
+    {
+      "strategy": "topn",
+      "metric": "f1",
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "avg_intent_size": 2.6333333333333333,
+      "avg_max_purity": 0.52879969507549,
+      "frac_clean": 0.0,
+      "avg_pairwise_jaccard": 0.6528261337710831,
+      "n_attributes_used": 12.0,
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015
+    },
+    {
+      "strategy": "diverse",
+      "metric": "f1",
+      "n_selected": 30,
+      "coverage": 1.0,
+      "avg_intent_size": 2.4,
+      "avg_max_purity": 0.545710620121641,
+      "frac_clean": 0.0,
+      "avg_pairwise_jaccard": 0.5514303331039697,
+      "n_attributes_used": 17.0,
+      "accuracy": 0.7239583333333334,
+      "f1": 0.5826771653543307,
+      "precision": 0.6166666666666667,
+      "recall": 0.5522388059701493,
+      "roc_auc": 0.8090149253731342
+    }
+  ],
+  "activation": [
+    {
+      "activation": "sigmoid",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "final_loss": 0.4386708736419678,
+      "train_acc": 0.7951388955116272
+    },
+    {
+      "activation": "relu",
+      "accuracy": 0.7083333333333334,
+      "f1": 0.4909090909090909,
+      "precision": 0.627906976744186,
+      "recall": 0.40298507462686567,
+      "roc_auc": 0.6887761194029851,
+      "final_loss": 0.44371291995048523,
+      "train_acc": 0.8038194179534912
+    },
+    {
+      "activation": "gelu",
+      "accuracy": 0.5833333333333334,
+      "f1": 0.4805194805194805,
+      "precision": 0.42528735632183906,
+      "recall": 0.5522388059701493,
+      "roc_auc": 0.6673432835820896,
+      "final_loss": 0.5406537652015686,
+      "train_acc": 0.7482638955116272
+    },
+    {
+      "activation": "tanh",
+      "accuracy": 0.609375,
+      "f1": 0.5283018867924528,
+      "precision": 0.45652173913043476,
+      "recall": 0.6268656716417911,
+      "roc_auc": 0.6996417910447761,
+      "final_loss": 0.5297210216522217,
+      "train_acc": 0.75
+    },
+    {
+      "activation": "softmax",
+      "accuracy": 0.6666666666666666,
+      "f1": 0.4666666666666667,
+      "precision": 0.5283018867924528,
+      "recall": 0.417910447761194,
+      "roc_auc": 0.7374925373134329,
+      "final_loss": 0.3645714819431305,
+      "train_acc": 0.8090277910232544
+    }
+  ],
+  "init": [
+    {
+      "init": "random",
+      "accuracy": 0.734375,
+      "f1": 0.6709677419354839,
+      "precision": 0.5909090909090909,
+      "recall": 0.7761194029850746,
+      "roc_auc": 0.8210746268656717,
+      "final_loss": 0.4310932159423828,
+      "train_acc": 0.8038194179534912
+    },
+    {
+      "init": "condprob",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "final_loss": 0.4386708736419678,
+      "train_acc": 0.7951388955116272
+    },
+    {
+      "init": "condprob_normalized",
+      "accuracy": 0.7239583333333334,
+      "f1": 0.6708074534161491,
+      "precision": 0.574468085106383,
+      "recall": 0.8059701492537313,
+      "roc_auc": 0.794089552238806,
+      "final_loss": 0.4306207597255707,
+      "train_acc": 0.7934027910232544
+    }
+  ],
+  "n_concepts": [
+    {
+      "N": 4,
+      "n_selected": 4,
+      "coverage": 0.6319444444444444,
+      "avg_purity": 0.5374732157239359,
+      "avg_intent_size": 2.5,
+      "frac_clean_concepts": 0.0,
+      "avg_pairwise_jaccard": 0.8076202355142277,
+      "n_attributes_used": 4.0,
+      "accuracy": 0.6979166666666666,
+      "f1": 0.5735294117647058,
+      "precision": 0.5652173913043478,
+      "recall": 0.582089552238806,
+      "roc_auc": 0.7147462686567164
+    },
+    {
+      "N": 10,
+      "n_selected": 10,
+      "coverage": 0.828125,
+      "avg_purity": 0.5357978621717745,
+      "avg_intent_size": 2.4,
+      "frac_clean_concepts": 0.0,
+      "avg_pairwise_jaccard": 0.6850764566308218,
+      "n_attributes_used": 7.0,
+      "accuracy": 0.6666666666666666,
+      "f1": 0.47540983606557374,
+      "precision": 0.5272727272727272,
+      "recall": 0.43283582089552236,
+      "roc_auc": 0.723223880597015
+    },
+    {
+      "N": 20,
+      "n_selected": 20,
+      "coverage": 0.9236111111111112,
+      "avg_purity": 0.5291066145098892,
+      "avg_intent_size": 2.6,
+      "frac_clean_concepts": 0.0,
+      "avg_pairwise_jaccard": 0.6767942544987166,
+      "n_attributes_used": 10.0,
+      "accuracy": 0.6979166666666666,
+      "f1": 0.4727272727272727,
+      "precision": 0.6046511627906976,
+      "recall": 0.3880597014925373,
+      "roc_auc": 0.7534925373134329
+    },
+    {
+      "N": 30,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "avg_purity": 0.52879969507549,
+      "avg_intent_size": 2.6333333333333333,
+      "frac_clean_concepts": 0.0,
+      "avg_pairwise_jaccard": 0.6528261337710831,
+      "n_attributes_used": 12.0,
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015
+    }
+  ],
+  "epochs": [
+    {
+      "n_epochs": 1000,
+      "accuracy": 0.6979166666666666,
+      "f1": 0.6282051282051282,
+      "precision": 0.550561797752809,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7887164179104478,
+      "final_train_loss": 0.4591628611087799,
+      "train_acc": 0.7760416865348816,
+      "train_time_s": 0.48612825000054727
+    },
+    {
+      "n_epochs": 2000,
+      "accuracy": 0.7135416666666666,
+      "f1": 0.6540880503144654,
+      "precision": 0.5652173913043478,
+      "recall": 0.7761194029850746,
+      "roc_auc": 0.8042388059701493,
+      "final_train_loss": 0.4445708096027374,
+      "train_acc": 0.7864583134651184,
+      "train_time_s": 0.9959139589991537
+    },
+    {
+      "n_epochs": 3000,
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "final_train_loss": 0.4386708736419678,
+      "train_acc": 0.7951388955116272,
+      "train_time_s": 1.5123714999990625
+    },
+    {
+      "n_epochs": 5000,
+      "accuracy": 0.6770833333333334,
+      "f1": 0.6309523809523809,
+      "precision": 0.5247524752475248,
+      "recall": 0.7910447761194029,
+      "roc_auc": 0.7939701492537313,
+      "final_train_loss": 0.4168587923049927,
+      "train_acc": 0.8055555820465088,
+      "train_time_s": 2.5101299170000857
+    },
+    {
+      "n_epochs": 10000,
+      "accuracy": 0.7239583333333334,
+      "f1": 0.6394557823129252,
+      "precision": 0.5875,
+      "recall": 0.7014925373134329,
+      "roc_auc": 0.7827462686567165,
+      "final_train_loss": 0.41180822253227234,
+      "train_acc": 0.8038194179534912,
+      "train_time_s": 4.945830292001119
+    }
+  ],
+  "validation_n": {
+    "curve": [
+      {
+        "N": 4,
+        "val_f1": 0.7096774193548387,
+        "val_accuracy": 0.8125,
+        "coverage_train": 0.6319444444444444,
+        "params": 25
+      },
+      {
+        "N": 10,
+        "val_f1": 0.6046511627906976,
+        "val_accuracy": 0.7638888888888888,
+        "coverage_train": 0.828125,
+        "params": 65
+      },
+      {
+        "N": 20,
+        "val_f1": 0.7083333333333334,
+        "val_accuracy": 0.8055555555555556,
+        "coverage_train": 0.9236111111111112,
+        "params": 140
+      },
+      {
+        "N": 30,
+        "val_f1": 0.6666666666666666,
+        "val_accuracy": 0.7777777777777778,
+        "coverage_train": 0.9635416666666666,
+        "params": 215
+      }
+    ],
+    "best_n": 4,
+    "row": {
+      "model": "NeuralFCA(val-chosen N=4)",
+      "accuracy": 0.6979166666666666,
+      "f1": 0.5735294117647058,
+      "precision": 0.5652173913043478,
+      "recall": 0.582089552238806,
+      "roc_auc": 0.7147462686567164
+    }
+  },
+  "gating": [
+    {
+      "gated": false,
+      "init": "random",
+      "accuracy": 0.7552083333333334,
+      "f1": 0.6356589147286822,
+      "precision": 0.6612903225806451,
+      "recall": 0.6119402985074627,
+      "roc_auc": 0.7788059701492538,
+      "train_time_s": 1.0893922920004115
+    },
+    {
+      "gated": false,
+      "init": "condprob",
+      "accuracy": 0.7395833333333334,
+      "f1": 0.5901639344262295,
+      "precision": 0.6545454545454545,
+      "recall": 0.5373134328358209,
+      "roc_auc": 0.7776119402985076,
+      "train_time_s": 1.1332737499997165
+    },
+    {
+      "gated": true,
+      "init": "random",
+      "accuracy": 0.734375,
+      "f1": 0.6709677419354839,
+      "precision": 0.5909090909090909,
+      "recall": 0.7761194029850746,
+      "roc_auc": 0.8210746268656717,
+      "train_time_s": 1.4757122499995603
+    },
+    {
+      "gated": true,
+      "init": "condprob",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "train_time_s": 1.4845544579984562
+    }
+  ],
+  "dataset2": {
+    "table": [
+      {
+        "model": "kNN",
+        "accuracy": 0.972027972027972,
+        "f1": 0.9607843137254902,
+        "precision": 1.0,
+        "recall": 0.9245283018867925,
+        "roc_auc": 0.9870020964360586,
+        "confusion_matrix": [
+          [
+            90,
+            0
+          ],
+          [
+            4,
+            49
+          ]
+        ]
+      },
+      {
+        "model": "NaiveBayes",
+        "accuracy": 0.9440559440559441,
+        "f1": 0.9183673469387755,
+        "precision": 1.0,
+        "recall": 0.8490566037735849,
+        "roc_auc": 0.9951781970649896,
+        "confusion_matrix": [
+          [
+            90,
+            0
+          ],
+          [
+            8,
+            45
+          ]
+        ]
+      },
+      {
+        "model": "LogReg",
+        "accuracy": 0.965034965034965,
+        "f1": 0.9514563106796117,
+        "precision": 0.98,
+        "recall": 0.9245283018867925,
+        "roc_auc": 0.9962264150943396,
+        "confusion_matrix": [
+          [
+            89,
+            1
+          ],
+          [
+            4,
+            49
+          ]
+        ]
+      },
+      {
+        "model": "SVM",
+        "accuracy": 0.972027972027972,
+        "f1": 0.9607843137254902,
+        "precision": 1.0,
+        "recall": 0.9245283018867925,
+        "roc_auc": 0.9966457023060796,
+        "confusion_matrix": [
+          [
+            90,
+            0
+          ],
+          [
+            4,
+            49
+          ]
+        ]
+      },
+      {
+        "model": "DecisionTree",
+        "accuracy": 0.8951048951048951,
+        "f1": 0.8387096774193549,
+        "precision": 0.975,
+        "recall": 0.7358490566037735,
+        "roc_auc": 0.9342767295597485,
+        "confusion_matrix": [
+          [
+            89,
+            1
+          ],
+          [
+            14,
+            39
+          ]
+        ]
+      },
+      {
+        "model": "RandomForest",
+        "accuracy": 0.958041958041958,
+        "f1": 0.94,
+        "precision": 1.0,
+        "recall": 0.8867924528301887,
+        "roc_auc": 0.9957023060796646,
+        "confusion_matrix": [
+          [
+            90,
+            0
+          ],
+          [
+            6,
+            47
+          ]
+        ]
+      },
+      {
+        "model": "XGBoost",
+        "accuracy": 0.972027972027972,
+        "f1": 0.9607843137254902,
+        "precision": 1.0,
+        "recall": 0.9245283018867925,
+        "roc_auc": 0.9945492662473794,
+        "confusion_matrix": [
+          [
+            90,
+            0
+          ],
+          [
+            4,
+            49
+          ]
+        ]
+      },
+      {
+        "model": "NeuralFCA",
+        "accuracy": 0.9790209790209791,
+        "f1": 0.9714285714285714,
+        "precision": 0.9807692307692307,
+        "recall": 0.9622641509433962,
+        "roc_auc": 0.9941299790356394,
+        "confusion_matrix": NaN
+      }
+    ],
+    "metrics": {
+      "accuracy": 0.9790209790209791,
+      "f1": 0.9714285714285714,
+      "precision": 0.9807692307692307,
+      "recall": 0.9622641509433962,
+      "roc_auc": 0.9941299790356394
+    },
+    "coverage": {
+      "n_selected": 30.0,
+      "coverage": 0.687793427230047,
+      "n_uncovered": 133.0,
+      "avg_extent_size": 220.63333333333333
+    },
+    "n_attributes": 60,
+    "n_concepts_kept": 19894,
+    "n_selected": 30
+  },
+  "improvements": [
+    {
+      "variant": "default (one-sided F1 selection)",
+      "config": "pima|percentile|f1|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7291666666666666,
+      "f1": 0.59375,
+      "precision": 0.6229508196721312,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.7955223880597015,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "params": 215,
+      "decision_threshold": NaN,
+      "train_time_s": 1.4701867080002557
+    },
+    {
+      "variant": "two-sided selection: f1_any",
+      "config": "pima|percentile|f1_any|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7239583333333334,
+      "f1": 0.5954198473282443,
+      "precision": 0.609375,
+      "recall": 0.582089552238806,
+      "roc_auc": 0.7751641791044777,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 201,
+      "decision_threshold": NaN,
+      "train_time_s": 1.2598926249993383
+    },
+    {
+      "variant": "two-sided selection: weighted_any@0.50",
+      "config": "pima|percentile|weighted_any@0.50|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.734375,
+      "f1": 0.5984251968503937,
+      "precision": 0.6333333333333333,
+      "recall": 0.5671641791044776,
+      "roc_auc": 0.8244776119402986,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 193,
+      "decision_threshold": NaN,
+      "train_time_s": 1.2667931670002872
+    },
+    {
+      "variant": "two-sided selection: weighted_any@0.75",
+      "config": "pima|percentile|weighted_any@0.75|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7552083333333334,
+      "f1": 0.6050420168067226,
+      "precision": 0.6923076923076923,
+      "recall": 0.5373134328358209,
+      "roc_auc": 0.8077611940298507,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 206,
+      "decision_threshold": NaN,
+      "train_time_s": 1.5285652090005897
+    },
+    {
+      "variant": "two-sided selection: purity_any",
+      "config": "pima|percentile|purity_any|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7291666666666666,
+      "f1": 0.5806451612903226,
+      "precision": 0.631578947368421,
+      "recall": 0.5373134328358209,
+      "roc_auc": 0.7969552238805969,
+      "n_selected": 30,
+      "coverage": 0.953125,
+      "params": 208,
+      "decision_threshold": NaN,
+      "train_time_s": 1.5418127920002007
+    },
+    {
+      "variant": "adopted default: + tuned threshold",
+      "config": "pima|percentile|f1|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "params": 215,
+      "decision_threshold": 0.37999999999999995,
+      "train_time_s": 1.4828611249995447
+    },
+    {
+      "variant": "default + balanced class loss",
+      "config": "pima|percentile|f1|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7291666666666666,
+      "f1": 0.6578947368421053,
+      "precision": 0.5882352941176471,
+      "recall": 0.746268656716418,
+      "roc_auc": 0.810089552238806,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "params": 215,
+      "decision_threshold": NaN,
+      "train_time_s": 1.4633128749992466
+    },
+    {
+      "variant": "default + tuned threshold",
+      "config": "pima|percentile|f1|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "params": 215,
+      "decision_threshold": 0.37999999999999995,
+      "train_time_s": 1.4755632920005155
+    },
+    {
+      "variant": "f1_any + balanced loss + threshold",
+      "config": "pima|percentile|f1_any|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7083333333333334,
+      "f1": 0.5882352941176471,
+      "precision": 0.5797101449275363,
+      "recall": 0.5970149253731343,
+      "roc_auc": 0.8007164179104478,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 201,
+      "decision_threshold": 0.62,
+      "train_time_s": 1.2956682500007446
+    },
+    {
+      "variant": "weighted_any@0.50 + both levers",
+      "config": "pima|percentile|weighted_any@0.50|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.6875,
+      "f1": 0.6428571428571429,
+      "precision": 0.5346534653465347,
+      "recall": 0.8059701492537313,
+      "roc_auc": 0.7996417910447762,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 193,
+      "decision_threshold": 0.35999999999999993,
+      "train_time_s": 1.2443326250013342
+    },
+    {
+      "variant": "deeper diagram k=4 (default selection)",
+      "config": "pima|percentile|f1|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7135416666666666,
+      "f1": 0.5378151260504201,
+      "precision": 0.6153846153846154,
+      "recall": 0.47761194029850745,
+      "roc_auc": 0.7422686567164178,
+      "n_selected": 30,
+      "coverage": 0.9236111111111112,
+      "params": 235,
+      "decision_threshold": NaN,
+      "train_time_s": 1.8588379159991746
+    },
+    {
+      "variant": "k=4 + weighted_any@0.50",
+      "config": "pima|percentile|weighted_any@0.50|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.75,
+      "f1": 0.5932203389830508,
+      "precision": 0.6862745098039216,
+      "recall": 0.5223880597014925,
+      "roc_auc": 0.8259701492537314,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 220,
+      "decision_threshold": NaN,
+      "train_time_s": 1.2886815000001661
+    },
+    {
+      "variant": "diverse selection on weighted_any@0.50",
+      "config": "pima|percentile|weighted_any@0.50|sigmoid|condprob|N=30|gated|rs=42",
+      "accuracy": 0.7708333333333334,
+      "f1": 0.6615384615384615,
+      "precision": 0.6825396825396826,
+      "recall": 0.6417910447761194,
+      "roc_auc": 0.8106865671641791,
+      "n_selected": 30,
+      "coverage": 1.0,
+      "params": 179,
+      "decision_threshold": NaN,
+      "train_time_s": 1.023276583000552
+    },
+    {
+      "variant": "seed ensemble (3 random-init members)",
+      "config": NaN,
+      "accuracy": 0.7239583333333334,
+      "f1": 0.5619834710743802,
+      "precision": 0.6296296296296297,
+      "recall": 0.5074626865671642,
+      "roc_auc": 0.811044776119403,
+      "n_selected": 30,
+      "coverage": NaN,
+      "params": 645,
+      "decision_threshold": NaN,
+      "train_time_s": 4.427551083999788
+    }
+  ],
+  "validation_selection": {
+    "table": [
+      {
+        "variant": "default + tuned threshold",
+        "val_f1": 0.7289719626168224,
+        "params": 215
+      },
+      {
+        "variant": "two-sided selection: purity_any",
+        "val_f1": 0.6888888888888889,
+        "params": 208
+      },
+      {
+        "variant": "two-sided selection: weighted_any@0.75",
+        "val_f1": 0.68,
+        "params": 206
+      },
+      {
+        "variant": "f1_any + balanced loss + threshold",
+        "val_f1": 0.68,
+        "params": 201
+      },
+      {
+        "variant": "default (one-sided F1 selection)",
+        "val_f1": 0.6666666666666666,
+        "params": 215
+      },
+      {
+        "variant": "two-sided selection: f1_any",
+        "val_f1": 0.6666666666666666,
+        "params": 201
+      },
+      {
+        "variant": "weighted_any@0.50 + both levers",
+        "val_f1": 0.6666666666666666,
+        "params": 193
+      },
+      {
+        "variant": "default + balanced class loss",
+        "val_f1": 0.6545454545454545,
+        "params": 215
+      },
+      {
+        "variant": "two-sided selection: weighted_any@0.50",
+        "val_f1": 0.6274509803921569,
+        "params": 193
+      }
+    ],
+    "best": "default + tuned threshold",
+    "final_row": {
+      "variant": "VALIDATION-CHOSEN: default + tuned threshold",
+      "accuracy": 0.765625,
+      "f1": 0.6853146853146853,
+      "precision": 0.6447368421052632,
+      "recall": 0.7313432835820896,
+      "roc_auc": 0.7955223880597015,
+      "decision_threshold": 0.37999999999999995,
+      "params": 215
+    }
+  },
+  "top_concepts": [
+    {
+      "concept": "C2",
+      "flat_index": 1,
+      "level": 2,
+      "intent": [
+        "Age > 37",
+        "Glucose > 129"
+      ],
+      "intent_readable": "Age > 37 OR Glucose > 129",
+      "new_attributes": "Age > 37",
+      "extent_size": 282,
+      "purity_positive": 0.5567375886524822,
+      "support_positive": 0.7810945273631841,
+      "precision": 0.5567375886524822,
+      "recall": 0.7810945273631841,
+      "f1": 0.650103519668737,
+      "stability": null,
+      "sub_concepts": [
+        "C1"
+      ],
+      "weights_to_classes": {
+        "0": -9.973699569702148,
+        "1": 10.973663330078125
+      }
+    },
+    {
+      "concept": "C22",
+      "flat_index": 21,
+      "level": 3,
+      "intent": [
+        "BMI in (29.6, 34.7]",
+        "DiabetesPedigreeFunction > 0.5453",
+        "Glucose > 129"
+      ],
+      "intent_readable": "BMI in (29.6, 34.7] OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+      "new_attributes": "",
+      "extent_size": 396,
+      "purity_positive": 0.45707070707070707,
+      "support_positive": 0.900497512437811,
+      "precision": 0.45707070707070707,
+      "recall": 0.900497512437811,
+      "f1": 0.6063651591289781,
+      "stability": null,
+      "sub_concepts": [
+        "C6",
+        "C4"
+      ],
+      "weights_to_classes": {
+        "0": 7.208720684051514,
+        "1": -6.208734512329102
+      }
+    },
+    {
+      "concept": "C11",
+      "flat_index": 10,
+      "level": 3,
+      "intent": [
+        "Age > 37",
+        "Age in (25, 37]",
+        "Glucose > 129"
+      ],
+      "intent_readable": "Age > 37 OR Age in (25, 37] OR Glucose > 129",
+      "new_attributes": "Age in (25, 37]",
+      "extent_size": 415,
+      "purity_positive": 0.4506024096385542,
+      "support_positive": 0.9303482587064676,
+      "precision": 0.4506024096385542,
+      "recall": 0.9303482587064676,
+      "f1": 0.6071428571428571,
+      "stability": null,
+      "sub_concepts": [
+        "C2"
+      ],
+      "weights_to_classes": {
+        "0": 6.7885661125183105,
+        "1": -5.788578510284424
+      }
+    },
+    {
+      "concept": "C21",
+      "flat_index": 20,
+      "level": 3,
+      "intent": [
+        "BMI > 34.7",
+        "Glucose > 129",
+        "SkinThickness > 30"
+      ],
+      "intent_readable": "BMI > 34.7 OR Glucose > 129 OR SkinThickness > 30",
+      "new_attributes": "",
+      "extent_size": 342,
+      "purity_positive": 0.48830409356725146,
+      "support_positive": 0.8308457711442786,
+      "precision": 0.48830409356725146,
+      "recall": 0.8308457711442786,
+      "f1": 0.6151012891344383,
+      "stability": null,
+      "sub_concepts": [
+        "C10",
+        "C3"
+      ],
+      "weights_to_classes": {
+        "0": 6.604832649230957,
+        "1": -5.6048479080200195
+      }
+    },
+    {
+      "concept": "C9",
+      "flat_index": 8,
+      "level": 2,
+      "intent": [
+        "Glucose > 129",
+        "Pregnancies > 5"
+      ],
+      "intent_readable": "Glucose > 129 OR Pregnancies > 5",
+      "new_attributes": "Pregnancies > 5",
+      "extent_size": 278,
+      "purity_positive": 0.5539568345323741,
+      "support_positive": 0.7661691542288557,
+      "precision": 0.5539568345323741,
+      "recall": 0.7661691542288557,
+      "f1": 0.6430062630480167,
+      "stability": null,
+      "sub_concepts": [
+        "C1"
+      ],
+      "weights_to_classes": {
+        "0": -4.046044826507568,
+        "1": 5.046027183532715
+      }
+    }
+  ],
+  "activation_paths": [
+    {
+      "attributes_present": [
+        "Age in (25, 37]",
+        "BMI > 34.7",
+        "BloodPressure > 76",
+        "DiabetesPedigreeFunction in (0.2717, 0.5453]",
+        "Glucose > 129",
+        "Insulin <= 125",
+        "Pregnancies in (2, 5]",
+        "SkinThickness > 30"
+      ],
+      "n_concepts_fired": 30,
+      "concepts": [
+        {
+          "concept": "C2",
+          "label": "Age > 37",
+          "intent": "Age > 37 OR Glucose > 129",
+          "level": 2,
+          "activation": 0.9999983310699463,
+          "purity_positive": 0.5567375886524822,
+          "weights_to_classes": {
+            "0": -9.973699569702148,
+            "1": 10.973663330078125
+          },
+          "attention": 0.2076876014471054,
+          "contribution": 2.279090166091919
+        },
+        {
+          "concept": "C8",
+          "label": "Insulin > 125",
+          "intent": "Glucose > 129 OR Insulin > 125",
+          "level": 2,
+          "activation": 0.2819480299949646,
+          "purity_positive": 0.5551181102362205,
+          "weights_to_classes": {
+            "0": -3.3773269653320312,
+            "1": 4.377323627471924
+          },
+          "attention": 0.07379670441150665,
+          "contribution": 0.0910782516002655
+        },
+        {
+          "concept": "C1",
+          "label": "Glucose > 129",
+          "intent": "Glucose > 129",
+          "level": 1,
+          "activation": 0.9726154804229736,
+          "purity_positive": 0.6507936507936508,
+          "weights_to_classes": {
+            "0": -3.225628137588501,
+            "1": 4.225622653961182
+          },
+          "attention": 0.012753233313560486,
+          "contribution": 0.05241458863019943
+        },
+        {
+          "concept": "C9",
+          "label": "Pregnancies > 5",
+          "intent": "Glucose > 129 OR Pregnancies > 5",
+          "level": 2,
+          "activation": 0.9998170733451843,
+          "purity_positive": 0.5539568345323741,
+          "weights_to_classes": {
+            "0": -4.046044826507568,
+            "1": 5.046027183532715
+          },
+          "attention": 0.001608187798410654,
+          "contribution": 0.00811347458511591
+        },
+        {
+          "concept": "C4",
+          "label": "BMI in (29.6, 34.7]",
+          "intent": "BMI in (29.6, 34.7] OR Glucose > 129",
+          "level": 2,
+          "activation": 0.9451131820678711,
+          "purity_positive": 0.4983922829581994,
+          "weights_to_classes": {
+            "0": 0.8583685755729675,
+            "1": 0.14163416624069214
+          },
+          "attention": 0.0003731786855496466,
+          "contribution": 4.9953818233916536e-05
+        },
+        {
+          "concept": "C5",
+          "label": "BloodPressure > 76",
+          "intent": "BloodPressure > 76 OR Glucose > 129",
+          "level": 2,
+          "activation": 0.009815233759582043,
+          "purity_positive": 0.5136054421768708,
+          "weights_to_classes": {
+            "0": -2.826173782348633,
+            "1": 3.8261709213256836
+          },
+          "attention": 0.000788818986620754,
+          "contribution": 2.9623910450027324e-05
+        },
+        {
+          "concept": "C6",
+          "label": "DiabetesPedigreeFunction > 0.5453",
+          "intent": "DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+          "level": 2,
+          "activation": 0.06628695875406265,
+          "purity_positive": 0.5179153094462541,
+          "weights_to_classes": {
+            "0": 0.295274555683136,
+            "1": 0.7047237753868103
+          },
+          "attention": 7.535760232713073e-05,
+          "contribution": 3.520254722388927e-06
+        },
+        {
+          "concept": "C16",
+          "label": "",
+          "intent": "Age > 37 OR Glucose > 129 OR Insulin > 125",
+          "level": 3,
+          "activation": 0.06511461734771729,
+          "purity_positive": 0.5044776119402985,
+          "weights_to_classes": {
+            "0": 0.8422372341156006,
+            "1": 0.15776289999485016
+          },
+          "attention": 5.719525142922066e-05,
+          "contribution": 5.875480155737023e-07
+        },
+        {
+          "concept": "C3",
+          "label": "BMI > 34.7",
+          "intent": "BMI > 34.7 OR Glucose > 129",
+          "level": 2,
+          "activation": 0.048652805387973785,
+          "purity_positive": 0.5131578947368421,
+          "weights_to_classes": {
+            "0": 0.7777897715568542,
+            "1": 0.22220797836780548
+          },
+          "attention": 2.4169343305402435e-05,
+          "contribution": 2.612957814562833e-07
+        },
+        {
+          "concept": "C10",
+          "label": "SkinThickness > 30",
+          "intent": "Glucose > 129 OR SkinThickness > 30",
+          "level": 2,
+          "activation": 0.027075525373220444,
+          "purity_positive": 0.5182724252491694,
+          "weights_to_classes": {
+            "0": 0.5288830995559692,
+            "1": 0.47111421823501587
+          },
+          "attention": 1.8601116607896984e-05,
+          "contribution": 2.372696172869837e-07
+        },
+        {
+          "concept": "C11",
+          "label": "Age in (25, 37]",
+          "intent": "Age > 37 OR Age in (25, 37] OR Glucose > 129",
+          "level": 3,
+          "activation": 2.554710363256163e-06,
+          "purity_positive": 0.4506024096385542,
+          "weights_to_classes": {
+            "0": 6.7885661125183105,
+            "1": -5.788578510284424
+          },
+          "attention": 3.276155666753766e-07,
+          "contribution": -4.844825495647909e-12
+        },
+        {
+          "concept": "C21",
+          "label": "",
+          "intent": "BMI > 34.7 OR Glucose > 129 OR SkinThickness > 30",
+          "level": 3,
+          "activation": 5.44637005077675e-05,
+          "purity_positive": 0.48830409356725146,
+          "weights_to_classes": {
+            "0": 6.604832649230957,
+            "1": -5.6048479080200195
+          },
+          "attention": 1.1186403753526974e-05,
+          "contribution": -3.4147700223030597e-09
+        },
+        {
+          "concept": "C17",
+          "label": "",
+          "intent": "Age > 37 OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.0038224239833652973,
+          "purity_positive": 0.5316455696202531,
+          "weights_to_classes": {
+            "0": 1.2756797075271606,
+            "1": -0.2756791114807129
+          },
+          "attention": 8.263593372248579e-06,
+          "contribution": -8.707864651569253e-09
+        },
+        {
+          "concept": "C27",
+          "label": "",
+          "intent": "Glucose > 129 OR Insulin > 125 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.00021831384219694883,
+          "purity_positive": 0.5075528700906344,
+          "weights_to_classes": {
+            "0": 2.087829351425171,
+            "1": -1.0878307819366455
+          },
+          "attention": 0.00013703644799534231,
+          "contribution": -3.2544583916660486e-08
+        },
+        {
+          "concept": "C7",
+          "label": "Glucose in (105.7, 129]",
+          "intent": "Glucose > 129 OR Glucose in (105.7, 129]",
+          "level": 2,
+          "activation": 0.11688383668661118,
+          "purity_positive": 0.4609375,
+          "weights_to_classes": {
+            "0": 1.0526140928268433,
+            "1": -0.05261160805821419
+          },
+          "attention": 6.369040056597441e-05,
+          "contribution": -3.9166070564533584e-07
+        },
+        {
+          "concept": "C29",
+          "label": "",
+          "intent": "Glucose > 129 OR Pregnancies > 5 OR SkinThickness > 30",
+          "level": 3,
+          "activation": 0.0450344942510128,
+          "purity_positive": 0.4803370786516854,
+          "weights_to_classes": {
+            "0": 1.4098172187805176,
+            "1": -0.4098152220249176
+          },
+          "attention": 2.582927845651284e-05,
+          "contribution": -4.7670053504589305e-07
+        },
+        {
+          "concept": "C14",
+          "label": "",
+          "intent": "Age > 37 OR BloodPressure > 76 OR Glucose > 129",
+          "level": 3,
+          "activation": 0.07747481018304825,
+          "purity_positive": 0.49570200573065903,
+          "weights_to_classes": {
+            "0": 1.2441881895065308,
+            "1": -0.24418988823890686
+          },
+          "attention": 3.581431883503683e-05,
+          "contribution": -6.775555334570527e-07
+        },
+        {
+          "concept": "C30",
+          "label": "SkinThickness in (28, 30]",
+          "intent": "Glucose > 129 OR Pregnancies > 5 OR SkinThickness in (28, 30]",
+          "level": 3,
+          "activation": 0.057335760444402695,
+          "purity_positive": 0.47527472527472525,
+          "weights_to_classes": {
+            "0": 1.2765640020370483,
+            "1": -0.2765645384788513
+          },
+          "attention": 6.419889541575685e-05,
+          "contribution": -1.0180043545915396e-06
+        },
+        {
+          "concept": "C18",
+          "label": "",
+          "intent": "Age > 37 OR Glucose > 129 OR SkinThickness > 30",
+          "level": 3,
+          "activation": 0.001397147891111672,
+          "purity_positive": 0.4876712328767123,
+          "weights_to_classes": {
+            "0": 4.514479637145996,
+            "1": -3.5144848823547363
+          },
+          "attention": 0.0002247233351226896,
+          "contribution": -1.1034488807126763e-06
+        },
+        {
+          "concept": "C19",
+          "label": "SkinThickness in (28, 30]",
+          "intent": "Age > 37 OR Glucose > 129 OR SkinThickness in (28, 30]",
+          "level": 3,
+          "activation": 0.10210715979337692,
+          "purity_positive": 0.473972602739726,
+          "weights_to_classes": {
+            "0": 1.1766993999481201,
+            "1": -0.17669901251792908
+          },
+          "attention": 7.62615236453712e-05,
+          "contribution": -1.3759281500824727e-06
+        },
+        {
+          "concept": "C23",
+          "label": "",
+          "intent": "BMI in (29.6, 34.7] OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.005671228282153606,
+          "purity_positive": 0.4712328767123288,
+          "weights_to_classes": {
+            "0": 2.754986047744751,
+            "1": -1.7549842596054077
+          },
+          "attention": 0.00020759369363076985,
+          "contribution": -2.0661625512730097e-06
+        },
+        {
+          "concept": "C20",
+          "label": "",
+          "intent": "BMI > 34.7 OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.1698252111673355,
+          "purity_positive": 0.47696476964769646,
+          "weights_to_classes": {
+            "0": 2.769005060195923,
+            "1": -1.7690062522888184
+          },
+          "attention": 0.0002171816013287753,
+          "contribution": -6.524609489133582e-05
+        },
+        {
+          "concept": "C12",
+          "label": "",
+          "intent": "Age > 37 OR BMI > 34.7 OR Glucose > 129",
+          "level": 3,
+          "activation": 0.9473026990890503,
+          "purity_positive": 0.4807692307692308,
+          "weights_to_classes": {
+            "0": 2.1316914558410645,
+            "1": -1.1316921710968018
+          },
+          "attention": 0.005173997022211552,
+          "contribution": -0.0055468096397817135
+        },
+        {
+          "concept": "C13",
+          "label": "",
+          "intent": "Age > 37 OR BMI in (29.6, 34.7] OR Glucose > 129",
+          "level": 3,
+          "activation": 0.13923916220664978,
+          "purity_positive": 0.4783783783783784,
+          "weights_to_classes": {
+            "0": 5.211416244506836,
+            "1": -4.211424827575684
+          },
+          "attention": 0.02664509415626526,
+          "contribution": -0.015624556690454483
+        },
+        {
+          "concept": "C26",
+          "label": "",
+          "intent": "Glucose > 129 OR Glucose in (105.7, 129] OR Insulin > 125",
+          "level": 3,
+          "activation": 0.13217610120773315,
+          "purity_positive": 0.457286432160804,
+          "weights_to_classes": {
+            "0": 6.009888648986816,
+            "1": -5.0098958015441895
+          },
+          "attention": 0.029301447793841362,
+          "contribution": -0.019403081387281418
+        },
+        {
+          "concept": "C25",
+          "label": "",
+          "intent": "DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.5599190592765808,
+          "purity_positive": 0.47282608695652173,
+          "weights_to_classes": {
+            "0": 3.573326826095581,
+            "1": -2.5733306407928467
+          },
+          "attention": 0.029516955837607384,
+          "contribution": -0.04252970963716507
+        },
+        {
+          "concept": "C15",
+          "label": "",
+          "intent": "Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+          "level": 3,
+          "activation": 0.7618072628974915,
+          "purity_positive": 0.4796747967479675,
+          "weights_to_classes": {
+            "0": 1.4757888317108154,
+            "1": -0.4758225679397583
+          },
+          "attention": 0.2044222056865692,
+          "contribution": -0.07410000264644623
+        },
+        {
+          "concept": "C28",
+          "label": "",
+          "intent": "Glucose > 129 OR Insulin > 125 OR SkinThickness > 30",
+          "level": 3,
+          "activation": 0.9999310970306396,
+          "purity_positive": 0.48942598187311176,
+          "weights_to_classes": {
+            "0": 4.69404411315918,
+            "1": -3.6940414905548096
+          },
+          "attention": 0.0981462299823761,
+          "contribution": -0.36253124475479126
+        },
+        {
+          "concept": "C24",
+          "label": "",
+          "intent": "BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.9895138740539551,
+          "purity_positive": 0.48441926345609065,
+          "weights_to_classes": {
+            "0": 3.6404569149017334,
+            "1": -2.640463352203369
+          },
+          "attention": 0.14064401388168335,
+          "contribution": -0.36747118830680847
+        },
+        {
+          "concept": "C22",
+          "label": "",
+          "intent": "BMI in (29.6, 34.7] OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+          "level": 3,
+          "activation": 0.9999960660934448,
+          "purity_positive": 0.45707070707070707,
+          "weights_to_classes": {
+            "0": 7.208720684051514,
+            "1": -6.208734512329102
+          },
+          "attention": 0.1678948998451233,
+          "contribution": -1.0424107313156128
+        }
+      ],
+      "class_probabilities": {
+        "0": 0.45777201652526855,
+        "1": 0.5422279238700867
+      },
+      "decision_threshold": 0.37999999999999995,
+      "predicted": "1",
+      "sentence": "The object has Age in (25, 37], BMI > 34.7, BloodPressure > 76, DiabetesPedigreeFunction in (0.2717, 0.5453], Glucose > 129, Insulin <= 125, Pregnancies in (2, 5], SkinThickness > 30. It activates 30 of 30 concept neurons; the strongest support for class '1' comes from 'Age > 37 OR Glucose > 129' (+2.28), 'Glucose > 129 OR Insulin > 125' (+0.09), 'Glucose > 129' (+0.05). Class probabilities: 0 = 0.46, 1 = 0.54; by its positive-class probability 0.54 compared with the tuned threshold 0.38 the network predicts '1' (true: '1')."
+    },
+    {
+      "attributes_present": [
+        "Age in (25, 37]",
+        "BMI in (29.6, 34.7]",
+        "BloodPressure > 76",
+        "DiabetesPedigreeFunction > 0.5453",
+        "Glucose in (105.7, 129]",
+        "Insulin > 125",
+        "Pregnancies in (2, 5]",
+        "SkinThickness <= 28"
+      ],
+      "n_concepts_fired": 17,
+      "concepts": [
+        {
+          "concept": "C24",
+          "label": "",
+          "intent": "BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.9999903440475464,
+          "purity_positive": 0.48441926345609065,
+          "weights_to_classes": {
+            "0": 3.6404569149017334,
+            "1": -2.640463352203369
+          },
+          "attention": 0.12045050412416458,
+          "contribution": 0.438490629196167
+        },
+        {
+          "concept": "C15",
+          "label": "",
+          "intent": "Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+          "level": 3,
+          "activation": 1.0,
+          "purity_positive": 0.4796747967479675,
+          "weights_to_classes": {
+            "0": 1.4757888317108154,
+            "1": -0.4758225679397583
+          },
+          "attention": 0.22740310430526733,
+          "contribution": 0.33559897541999817
+        },
+        {
+          "concept": "C25",
+          "label": "",
+          "intent": "DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 1.0,
+          "purity_positive": 0.47282608695652173,
+          "weights_to_classes": {
+            "0": 3.573326826095581,
+            "1": -2.5733306407928467
+          },
+          "attention": 0.04467450827360153,
+          "contribution": 0.15963661670684814
+        },
+        {
+          "concept": "C27",
+          "label": "",
+          "intent": "Glucose > 129 OR Insulin > 125 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.051092587411403656,
+          "purity_positive": 0.5075528700906344,
+          "weights_to_classes": {
+            "0": 2.087829351425171,
+            "1": -1.0878307819366455
+          },
+          "attention": 0.02717854641377926,
+          "contribution": 0.00289920624345541
+        },
+        {
+          "concept": "C13",
+          "label": "",
+          "intent": "Age > 37 OR BMI in (29.6, 34.7] OR Glucose > 129",
+          "level": 3,
+          "activation": 0.04218663275241852,
+          "purity_positive": 0.4783783783783784,
+          "weights_to_classes": {
+            "0": 5.211416244506836,
+            "1": -4.211424827575684
+          },
+          "attention": 0.006841386668384075,
+          "contribution": 0.001504093175753951
+        },
+        {
+          "concept": "C11",
+          "label": "Age in (25, 37]",
+          "intent": "Age > 37 OR Age in (25, 37] OR Glucose > 129",
+          "level": 3,
+          "activation": 0.02571490779519081,
+          "purity_positive": 0.4506024096385542,
+          "weights_to_classes": {
+            "0": 6.7885661125183105,
+            "1": -5.788578510284424
+          },
+          "attention": 0.0027946103364229202,
+          "contribution": 0.00048784774844534695
+        },
+        {
+          "concept": "C14",
+          "label": "",
+          "intent": "Age > 37 OR BloodPressure > 76 OR Glucose > 129",
+          "level": 3,
+          "activation": 0.9830015897750854,
+          "purity_positive": 0.49570200573065903,
+          "weights_to_classes": {
+            "0": 1.2441881895065308,
+            "1": -0.24418988823890686
+          },
+          "attention": 0.0003850914363283664,
+          "contribution": 0.00047098181676119566
+        },
+        {
+          "concept": "C6",
+          "label": "DiabetesPedigreeFunction > 0.5453",
+          "intent": "DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+          "level": 2,
+          "activation": 0.9995679259300232,
+          "purity_positive": 0.5179153094462541,
+          "weights_to_classes": {
+            "0": 0.295274555683136,
+            "1": 0.7047237753868103
+          },
+          "attention": 0.0009629965643398464,
+          "contribution": 0.00028422553441487253
+        },
+        {
+          "concept": "C28",
+          "label": "",
+          "intent": "Glucose > 129 OR Insulin > 125 OR SkinThickness > 30",
+          "level": 3,
+          "activation": 0.017307961359620094,
+          "purity_positive": 0.48942598187311176,
+          "weights_to_classes": {
+            "0": 4.69404411315918,
+            "1": -3.6940414905548096
+          },
+          "attention": 0.0014396698679775,
+          "contribution": 0.00011696502042468637
+        },
+        {
+          "concept": "C7",
+          "label": "Glucose in (105.7, 129]",
+          "intent": "Glucose > 129 OR Glucose in (105.7, 129]",
+          "level": 2,
+          "activation": 0.05293389409780502,
+          "purity_positive": 0.4609375,
+          "weights_to_classes": {
+            "0": 1.0526140928268433,
+            "1": -0.05261160805821419
+          },
+          "attention": 2.444369238219224e-05,
+          "contribution": 1.3619771834783023e-06
+        },
+        {
+          "concept": "C23",
+          "label": "",
+          "intent": "BMI in (29.6, 34.7] OR Glucose > 129 OR Pregnancies > 5",
+          "level": 3,
+          "activation": 0.0022108005359768867,
+          "purity_positive": 0.4712328767123288,
+          "weights_to_classes": {
+            "0": 2.754986047744751,
+            "1": -1.7549842596054077
+          },
+          "attention": 6.858040433144197e-05,
+          "contribution": 4.1770437064769794e-07
+        },
+        {
+          "concept": "C26",
+          "label": "",
+          "intent": "Glucose > 129 OR Glucose in (105.7, 129] OR Insulin > 125",
+          "level": 3,
+          "activation": 0.0001985407288884744,
+          "purity_positive": 0.457286432160804,
+          "weights_to_classes": {
+            "0": 6.009888648986816,
+            "1": -5.0098958015441895
+          },
+          "attention": 3.729917079908773e-05,
+          "contribution": 4.450565782576632e-08
+        },
+        {
+          "concept": "C16",
+          "label": "",
+          "intent": "Age > 37 OR Glucose > 129 OR Insulin > 125",
+          "level": 3,
+          "activation": 0.006438917014747858,
+          "purity_positive": 0.5044776119402985,
+          "weights_to_classes": {
+            "0": 0.8422372341156006,
+            "1": 0.15776289999485016
+          },
+          "attention": 4.793003881786717e-06,
+          "contribution": 2.5992919816530957e-08
+        },
+        {
+          "concept": "C4",
+          "label": "BMI in (29.6, 34.7]",
+          "intent": "BMI in (29.6, 34.7] OR Glucose > 129",
+          "level": 2,
+          "activation": 0.007215780671685934,
+          "purity_positive": 0.4983922829581994,
+          "weights_to_classes": {
+            "0": 0.8583685755729675,
+            "1": 0.14163416624069214
+          },
+          "attention": 2.414514256088296e-06,
+          "contribution": 1.4955016780504593e-08
+        },
+        {
+          "concept": "C22",
+          "label": "",
+          "intent": "BMI in (29.6, 34.7] OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129",
+          "level": 3,
+          "activation": 3.6311870644567534e-05,
+          "purity_positive": 0.45707070707070707,
+          "weights_to_classes": {
+            "0": 7.208720684051514,
+            "1": -6.208734512329102
+          },
+          "attention": 5.166557912161807e-06,
+          "contribution": 1.3524092956629374e-09
+        },
+        {
+          "concept": "C8",
+          "label": "Insulin > 125",
+          "intent": "Glucose > 129 OR Insulin > 125",
+          "level": 2,
+          "activation": 0.012711668387055397,
+          "purity_positive": 0.5551181102362205,
+          "weights_to_classes": {
+            "0": -3.3773269653320312,
+            "1": 4.377323627471924
+          },
+          "attention": 0.0028195767663419247,
+          "contribution": -0.00012104854249628261
+        },
+        {
+          "concept": "C5",
+          "label": "BloodPressure > 76",
+          "intent": "BloodPressure > 76 OR Glucose > 129",
+          "level": 2,
+          "activation": 0.9911741614341736,
+          "purity_positive": 0.5136054421768708,
+          "weights_to_classes": {
+            "0": -2.826173782348633,
+            "1": 3.8261709213256836
+          },
+          "attention": 0.06750565022230148,
+          "contribution": -0.18909887969493866
+        }
+      ],
+      "class_probabilities": {
+        "0": 0.6564178466796875,
+        "1": 0.3435821235179901
+      },
+      "decision_threshold": 0.37999999999999995,
+      "predicted": "0",
+      "sentence": "The object has Age in (25, 37], BMI in (29.6, 34.7], BloodPressure > 76, DiabetesPedigreeFunction > 0.5453, Glucose in (105.7, 129], Insulin > 125, Pregnancies in (2, 5], SkinThickness <= 28. It activates 17 of 30 concept neurons; the strongest support for class '0' comes from 'BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5' (+0.44), 'Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129' (+0.34), 'DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5' (+0.16). Class probabilities: 0 = 0.66, 1 = 0.34; by its positive-class probability 0.34 compared with the tuned threshold 0.38 the network predicts '0' (true: '0')."
+    }
+  ],
+  "interpretability_comparison": {
+    "neural_fca": {
+      "units": 30,
+      "avg_intent_size": 2.6333333333333333,
+      "units_are": "disjunctive concepts (intent = readable attribute set, extent = the objects whose attributes fire the neuron)",
+      "per_object_explanation": "activation path: fired concepts + trained conditional-probability weights (+ attention)",
+      "global_structure": "concept lattice (covering relation, levels)"
+    },
+    "decision_tree": {
+      "units": 14,
+      "units_are": "conjunctive rules (paths root->leaf)",
+      "example_rules": [
+        "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI <= 45.40 AND Pregnancies <= 7.50 THEN class=0 (n=231, purity=0.92)",
+        "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI <= 45.40 AND Pregnancies > 7.50 THEN class=1 (n=4, purity=0.75)",
+        "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI > 45.40 AND Insulin <= 230.00 THEN class=1 (n=5, purity=1.00)",
+        "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI > 45.40 AND Insulin > 230.00 THEN class=0 (n=1, purity=1.00)",
+        "IF Glucose <= 132.50 AND Age > 30.50 AND BMI <= 26.90 THEN class=0 (n=29, purity=1.00)"
+      ]
+    },
+    "logistic_regression": {
+      "units": 8,
+      "units_are": "linear feature weights",
+      "top_features": [
+        {
+          "feature": "Glucose",
+          "coefficient": 1.161356187873603
+        },
+        {
+          "feature": "BMI",
+          "coefficient": 0.7239113915243414
+        },
+        {
+          "feature": "Pregnancies",
+          "coefficient": 0.44042388000992005
+        },
+        {
+          "feature": "DiabetesPedigreeFunction",
+          "coefficient": 0.2122352827640921
+        },
+        {
+          "feature": "Age",
+          "coefficient": 0.12601175638301004
+        },
+        {
+          "feature": "SkinThickness",
+          "coefficient": -0.05824771009674606
+        },
+        {
+          "feature": "BloodPressure",
+          "coefficient": -0.057382244828617625
+        },
+        {
+          "feature": "Insulin",
+          "coefficient": -0.03068993852432596
+        }
+      ]
+    }
+  },
+  "coverage_stats": {
+    "coverage": 0.9635416666666666,
+    "n_uncovered": 21.0,
+    "avg_extent_size": 337.5,
+    "avg_concepts_per_object": 17.578125
+  },
+  "protocol": {
+    "dataset": {
+      "name": "Pima Indians Diabetes",
+      "n_rows": 768,
+      "n_features_raw": 8,
+      "target": "Outcome"
+    },
+    "binarization": {
+      "strategy": "percentile",
+      "n_bins": 3,
+      "n_attributes": 23,
+      "per_feature": [
+        {
+          "feature": "Pregnancies",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [2.0, 5.0]"
+        },
+        {
+          "feature": "Glucose",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [105.7, 129.0]"
+        },
+        {
+          "feature": "BloodPressure",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [68.0, 76.0]"
+        },
+        {
+          "feature": "SkinThickness",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [28.0, 30.0]"
+        },
+        {
+          "feature": "Insulin",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 2,
+          "n_missing_train": 0,
+          "parameters": "2 interval bins, cuts at [125.0]"
+        },
+        {
+          "feature": "BMI",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [29.6, 34.7]"
+        },
+        {
+          "feature": "DiabetesPedigreeFunction",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [0.2717, 0.5453]"
+        },
+        {
+          "feature": "Age",
+          "type": "numeric",
+          "strategy": "percentile",
+          "n_attributes": 3,
+          "n_missing_train": 0,
+          "parameters": "3 interval bins, cuts at [25.0, 37.0]"
+        }
+      ]
+    },
+    "lattice": {
+      "algorithm": "direct",
+      "k_max_intent_size": 3,
+      "min_extent_size": 5,
+      "n_concepts_kept": 2016,
+      "level_sizes_full_k_diagram": {
+        "1": 23,
+        "2": 252,
+        "3": 1741
+      }
+    },
+    "selection": {
+      "metric": "f1",
+      "alpha": 0.5,
+      "n_selected": 30,
+      "coverage": 0.9635416666666666,
+      "avg_extent": 337.5
+    },
+    "network": {
+      "n_inputs": 23,
+      "n_hidden_layers": 3,
+      "neurons_per_layer": [
+        1,
+        9,
+        20
+      ],
+      "n_outputs": 2,
+      "n_concepts": 30,
+      "n_connections": 185,
+      "n_parameters": 215,
+      "n_weight_entries": 989,
+      "nonlinearity": "sigmoid",
+      "init_scheme": "condprob",
+      "attention_head": true,
+      "level_sizes_before_selection": {
+        "1": 23,
+        "2": 252,
+        "3": 1741
+      },
+      "level_sizes_after_selection": {
+        "1": 1,
+        "2": 9,
+        "3": 20
+      },
+      "optimizer": "Adam",
+      "lr": 0.01,
+      "n_epochs": 3000,
+      "loss": "CrossEntropyLoss",
+      "decision_threshold": 0.37999999999999995,
+      "train_time_s": 1.4687279999998282,
+      "train_time_per_epoch_s": 0.0004895759999999427
+    }
+  }
+}

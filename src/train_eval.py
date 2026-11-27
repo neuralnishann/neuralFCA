@@ -1,0 +1,771 @@
+"""
+High-level training / evaluation orchestration + experiment sweeps.
+
+``run_pipeline`` executes the full Neural FCA pipeline for one configuration:
+
+    load -> split -> impute -> binarize -> context -> monotone lattice
+         -> (stability) -> greedy top-N selection -> concept network
+         -> fit -> evaluate
+
+``sweep_*`` functions implement the Good/Excellent-solution comparisons
+(binarization strategies, selection metrics, activations, initializations,
+concept-budget N, multi-split stability, gating ablation, second dataset).
+Every sweep returns a tidy DataFrame so results can be saved to CSV and
+plotted directly.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import asdict, dataclass, field, replace
+from typing import Dict, List, Optional, Sequence
+
+import numpy as np
+import pandas as pd
+
+from . import viz
+from .baselines import run_baselines
+from .concept_selection import (annotate_stability, coverage_report, interpretability_proxies,
+                                select_top_concepts)
+from .context import compute_disjunctive_lattice
+from .data import (Dataset, MedianImputer, eda_summary, get_dataset, mark_zero_as_missing,
+                   stratified_split, validation_indices)
+from .evaluation import compute_metrics
+from .network_builder import build_network
+from .scaling import make_binarizer
+
+
+# --------------------------------------------------------------------------- #
+# Configuration                                                                #
+# --------------------------------------------------------------------------- #
+@dataclass
+class NFCAConfig:
+    """One Neural FCA configuration (everything the report must fix)."""
+
+    # data / binarization
+    dataset: str = "pima"
+    binarization: str = "percentile"
+    n_bins: int = 3
+    # lattice
+    lattice_algo: str = "direct"                # exact k-level enumeration
+    max_intent_size: Optional[int] = 3          # k of the k-level diagram
+    min_extent_size: int = 5
+    # selection
+    selection_metric: str = "f1"
+    alpha: float = 0.5
+    top_n: int = 30
+    min_purity: float = 0.0
+    min_support: float = 0.0
+    use_stability: bool = False
+    # network
+    nonlinearity: str = "sigmoid"
+    init_scheme: str = "condprob"
+    gated_head: bool = True
+    class_weight: Optional[str] = None         # None | "balanced" (inverse-frequency CE weights)
+    tune_threshold: bool = True                # adopted default: the positive-probability
+                                               # threshold is tuned on a held-out validation
+                                               # split (validation F1 0.729 -> test F1 0.685,
+                                               # beats every baseline on the fixed split)
+    selection_strategy: str = "topn"           # "topn" | "diverse"
+    # training
+    n_epochs: int = 3000
+    lr: float = 1e-2
+    weight_decay: float = 0.0
+    # protocol
+    random_state: int = 42
+    test_size: float = 0.25
+
+    @property
+    def tag(self) -> str:
+        """Short string identifying the configuration in tables/plots."""
+        return (f"{self.dataset}|{self.binarization}|{self.selection_metric}"
+                f"|{self.nonlinearity}|{self.init_scheme}|N={self.top_n}"
+                f"|{'gated' if self.gated_head else 'plain'}|rs={self.random_state}")
+
+
+# --------------------------------------------------------------------------- #
+# Data preparation shared by NFCA and baselines                                #
+# --------------------------------------------------------------------------- #
+@dataclass
+class PreparedData:
+    """A prepared split: imputed raw frames + binarized frames + metadata."""
+
+    ds: Dataset
+    X_train: pd.DataFrame
+    X_test: pd.DataFrame
+    y_train: pd.Series
+    y_test: pd.Series
+    X_train_bin: pd.DataFrame
+    X_test_bin: pd.DataFrame
+    binarizer_spec: str
+    n_attributes: int
+    binarizer: Optional[object] = None       # fitted Binarizer (spec + cut points)
+
+
+def prepare_data(cfg: NFCAConfig, data_dir: str = "data/raw") -> PreparedData:
+    """Split (stratified, fixed seed) -> impute -> binarize.  No leakage:
+    imputation medians and binning cut points are fitted on the train split."""
+    ds = get_dataset(cfg.dataset, data_dir)
+    df = mark_zero_as_missing(ds.df, ds.zero_as_missing)
+    train_df, test_df = stratified_split(df, ds.target,
+                                         test_size=cfg.test_size,
+                                         random_state=cfg.random_state)
+    y_train = train_df[ds.target].reset_index(drop=True)
+    y_test = test_df[ds.target].reset_index(drop=True)
+    X_train = train_df[ds.feature_columns].reset_index(drop=True)
+    X_test = test_df[ds.feature_columns].reset_index(drop=True)
+
+    imputer = MedianImputer().fit(X_train)
+    X_train_imp = imputer.transform(X_train)
+    X_test_imp = imputer.transform(X_test)
+
+    binarizer = make_binarizer(cfg.binarization, n_bins=cfg.n_bins,
+                               random_state=cfg.random_state)
+    X_train_bin = binarizer.fit_transform(X_train_imp, y_train)
+    X_test_bin = binarizer.transform(X_test_imp)
+
+    return PreparedData(
+        ds=ds, X_train=X_train_imp, X_test=X_test_imp,
+        y_train=y_train, y_test=y_test,
+        X_train_bin=X_train_bin, X_test_bin=X_test_bin,
+        binarizer_spec=binarizer.spec.describe(),
+        n_attributes=X_train_bin.shape[1],
+        binarizer=binarizer,
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Core Neural FCA run                                                          #
+# --------------------------------------------------------------------------- #
+def run_pipeline(cfg: NFCAConfig, data_dir: str = "data/raw",
+                 compute_stability: bool = False) -> Dict:
+    """One full Neural FCA run; returns the fitted artifacts + metrics."""
+    data = prepare_data(cfg, data_dir)
+
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train,
+        algorithm=cfg.lattice_algo, max_intent_size=cfg.max_intent_size,
+        min_extent_size=cfg.min_extent_size,
+    )
+    if cfg.use_stability or cfg.selection_metric == "stability":
+        annotate_stability(lattice, data.X_train_bin.values)
+
+    selected = select_top_concepts(
+        lattice, metric=cfg.selection_metric, top_n=cfg.top_n,
+        alpha=cfg.alpha, min_support=cfg.min_support,
+        min_purity=cfg.min_purity, max_intent_size=None,
+        strategy=cfg.selection_strategy,
+    )
+    cov = coverage_report(lattice, selected)
+
+    net = build_network(
+        lattice, selected, data.y_train,
+        nonlinearity=cfg.nonlinearity, init_scheme=cfg.init_scheme,
+        attention_head=cfg.gated_head, attributes=data.X_train_bin.columns,
+        seed=cfg.random_state,
+    )
+    n_params_before = net.n_parameters
+
+    if cfg.tune_threshold:
+        # protocol: the threshold is tuned on a held-out validation split of
+        # the train data (probe fitted on the fit-part only), then reused on
+        # the final model refitted on the full train split
+        fit_idx, val_idx = validation_indices(data.y_train, fraction=0.25,
+                                              random_state=cfg.random_state)
+        probe = build_network(
+            lattice, selected, data.y_train,
+            nonlinearity=cfg.nonlinearity, init_scheme=cfg.init_scheme,
+            attention_head=cfg.gated_head, attributes=data.X_train_bin.columns,
+            seed=cfg.random_state,
+        )
+        probe.fit(data.X_train_bin.iloc[fit_idx].reset_index(drop=True),
+                  data.y_train.iloc[fit_idx].reset_index(drop=True),
+                  n_epochs=cfg.n_epochs, lr=cfg.lr,
+                  weight_decay=cfg.weight_decay, seed=cfg.random_state,
+                  class_weight=cfg.class_weight)
+        net.decision_threshold_ = probe.tune_threshold(
+            data.X_train_bin.iloc[val_idx].reset_index(drop=True),
+            data.y_train.iloc[val_idx].reset_index(drop=True))
+
+    history = net.fit(data.X_train_bin, data.y_train,
+                      n_epochs=cfg.n_epochs, lr=cfg.lr,
+                      weight_decay=cfg.weight_decay, seed=cfg.random_state,
+                      class_weight=cfg.class_weight)
+
+    y_pred = net.predict(data.X_test_bin)
+    y_prob = net.predict_proba(data.X_test_bin)[:, 1]
+    metrics = compute_metrics(data.y_test, y_pred, y_prob)
+
+    return {
+        "config": cfg,
+        "data": data,
+        "lattice": lattice,
+        "selected": selected,
+        "coverage": cov,
+        "network": net,
+        "history": history,
+        "metrics": metrics,
+        "n_params": n_params_before,
+        "row": {
+            "model": f"NeuralFCA({cfg.tag})",
+            **{k: v for k, v in metrics.items() if k != "confusion_matrix"},
+            "n_concepts": len(selected),
+            "n_params": net.n_parameters,
+            "n_connections": net.n_connections,
+            "coverage": cov["coverage"],
+            "avg_extent": cov["avg_extent_size"],
+            "decision_threshold": net.decision_threshold_,
+            "train_time_s": net.train_time_s,
+        },
+    }
+
+
+def evaluate_nfca_on_bins(net, X_test_bin: pd.DataFrame, y_test: pd.Series) -> Dict:
+    """Metrics of an already-fitted network on a binarized test split."""
+    y_pred = net.predict(X_test_bin)
+    y_prob = net.predict_proba(X_test_bin)[:, 1]
+    return compute_metrics(np.asarray(y_test), y_pred, y_prob)
+
+
+# --------------------------------------------------------------------------- #
+# Sweep runners (Good / Excellent solution)                                    #
+# --------------------------------------------------------------------------- #
+def sweep_binarization(cfg: NFCAConfig,
+                       strategies: Sequence[str] = ("fixed", "percentile",
+                                                    "entropy", "domain"),
+                       data_dir: str = "data/raw") -> pd.DataFrame:
+    """Compare binarization strategies (README 'Good solution')."""
+    rows = []
+    for strat in strategies:
+        c = replace(cfg, binarization=strat)
+        data = prepare_data(c, data_dir)
+        lattice = compute_disjunctive_lattice(
+            data.X_train_bin, data.y_train, algorithm=c.lattice_algo,
+            max_intent_size=c.max_intent_size, min_extent_size=c.min_extent_size)
+        selected = select_top_concepts(lattice, metric=c.selection_metric,
+                                       top_n=c.top_n, alpha=c.alpha)
+        net = build_network(lattice, selected, data.y_train,
+                            nonlinearity=c.nonlinearity, init_scheme=c.init_scheme,
+                            attention_head=c.gated_head, attributes=data.X_train_bin.columns)
+        net.fit(data.X_train_bin, data.y_train, n_epochs=c.n_epochs, lr=c.lr,
+                seed=c.random_state)
+        m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+        rows.append({
+            "strategy": strat, "|M|": data.n_attributes,
+            "n_concepts_kept": len(lattice), "n_selected": len(selected),
+            **{k: v for k, v in m.items() if k != "confusion_matrix"},
+        })
+        print(f"[binarization] {strat:10s} |M|={data.n_attributes:3d} "
+              f"concepts={len(lattice):4d} F1={m['f1']:.3f}")
+    return pd.DataFrame(rows)
+
+
+def sweep_binarization_grid(cfg: NFCAConfig, data_dir: str = "data/raw",
+                            grid: Optional[Sequence] = None) -> pd.DataFrame:
+    """The full binarization grid ``scaling.BINARIZATION_GRID`` (strategy x
+    number of bins): fixed / percentile / entropy at 2, 3, 4 bins plus the
+    domain thresholds — the systematic version of the Good-solution
+    binarization comparison."""
+    from .scaling import BINARIZATION_GRID
+    grid = list(grid) if grid is not None else BINARIZATION_GRID
+    rows = []
+    for strat, n_bins in grid:
+        c = replace(cfg, binarization=strat, n_bins=max(2, int(n_bins)))
+        data = prepare_data(c, data_dir)
+        lattice = compute_disjunctive_lattice(
+            data.X_train_bin, data.y_train, algorithm=c.lattice_algo,
+            max_intent_size=c.max_intent_size, min_extent_size=c.min_extent_size)
+        selected = select_top_concepts(lattice, metric=c.selection_metric,
+                                       top_n=c.top_n, alpha=c.alpha)
+        net = build_network(lattice, selected, data.y_train,
+                            nonlinearity=c.nonlinearity, init_scheme=c.init_scheme,
+                            attention_head=c.gated_head, attributes=data.X_train_bin.columns)
+        net.fit(data.X_train_bin, data.y_train, n_epochs=c.n_epochs, lr=c.lr,
+                seed=c.random_state)
+        m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+        rows.append({"strategy": strat, "n_bins": c.n_bins, "|M|": data.n_attributes,
+                     "n_concepts_kept": len(lattice), "n_selected": len(selected),
+                     **{k: v for k, v in m.items() if k != "confusion_matrix"}})
+        print(f"[bin-grid] {strat:10s} bins={c.n_bins} |M|={data.n_attributes:3d} F1={m['f1']:.3f}")
+    return pd.DataFrame(rows)
+
+
+def sweep_selection_metrics(cfg: NFCAConfig, data_dir: str = "data/raw") -> pd.DataFrame:
+    """Compare concept-selection metrics incl. weighted alpha variants and
+    delta-stability (README 'Good solution')."""
+    data = prepare_data(cfg, data_dir)
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+    annotate_stability(lattice, data.X_train_bin.values)
+
+    runs = ([("f1", 0.5), ("purity", 0.5), ("stability", 0.5)]
+            + [(f"weighted", a) for a in (0.25, 0.5, 0.75)])
+    rows = []
+    for metric, alpha in runs:
+        selected = select_top_concepts(lattice, metric=metric, top_n=cfg.top_n,
+                                       alpha=alpha)
+        net = build_network(lattice, selected, data.y_train,
+                            nonlinearity=cfg.nonlinearity, init_scheme=cfg.init_scheme,
+                            attention_head=cfg.gated_head, attributes=data.X_train_bin.columns)
+        net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr,
+                seed=cfg.random_state)
+        m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+        cov = coverage_report(lattice, selected)
+        avg_purity = float(np.mean([lattice[i].purity() for i in selected])) if selected else 0.0
+        rows.append({
+            "metric": metric, "alpha": alpha, "n_selected": len(selected),
+            "avg_purity": avg_purity, "coverage": cov["coverage"],
+            **{k: v for k, v in m.items() if k != "confusion_matrix"},
+        })
+        print(f"[selection] {metric:10s} a={alpha:.2f} F1={m['f1']:.3f} cov={cov['coverage']:.2f}")
+    return pd.DataFrame(rows)
+
+
+def sweep_selection_strategy(cfg: NFCAConfig, data_dir: str = "data/raw",
+                             strategies: Sequence[str] = ("topn", "diverse"),
+                             metric: str = "f1") -> pd.DataFrame:
+    """Ranking strategy ablation: plain top-N vs the diversity-aware greedy
+    (the project's improved selection) with interpretability proxies."""
+    data = prepare_data(cfg, data_dir)
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+    rows = []
+    for strategy in strategies:
+        selected = select_top_concepts(lattice, metric=metric, top_n=cfg.top_n,
+                                       alpha=cfg.alpha, strategy=strategy)
+        net = build_network(lattice, selected, data.y_train,
+                            nonlinearity=cfg.nonlinearity, init_scheme=cfg.init_scheme,
+                            attention_head=cfg.gated_head, attributes=data.X_train_bin.columns)
+        net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr,
+                seed=cfg.random_state)
+        m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+        cov = coverage_report(lattice, selected)
+        proxies = interpretability_proxies(lattice, selected)
+        rows.append({"strategy": strategy, "metric": metric, "n_selected": len(selected),
+                     "coverage": cov["coverage"], **proxies,
+                     **{k: v for k, v in m.items() if k != "confusion_matrix"}})
+        print(f"[strategy] {strategy:8s} F1={m['f1']:.3f} cov={cov['coverage']:.2f} "
+              f"jaccard={proxies['avg_pairwise_jaccard']:.2f}")
+    return pd.DataFrame(rows)
+
+
+def sweep_activations(cfg: NFCAConfig, data_dir: str = "data/raw") -> pd.DataFrame:
+    """Compare activation functions: sigmoid / ReLU / GELU / tanh / softmax."""
+    rows = []
+    for act in ("sigmoid", "relu", "gelu", "tanh", "softmax"):
+        c = replace(cfg, nonlinearity=act)
+        out = run_pipeline(c, data_dir)
+        rows.append({
+            "activation": act,
+            **{k: v for k, v in out["metrics"].items() if k != "confusion_matrix"},
+            "final_loss": out["history"]["loss"][-1],
+            "train_acc": out["history"]["acc"][-1],
+        })
+        print(f"[activation] {act:8s} F1={out['metrics']['f1']:.3f}")
+    return pd.DataFrame(rows)
+
+
+def sweep_initialization(cfg: NFCAConfig, data_dir: str = "data/raw") -> pd.DataFrame:
+    """Random vs conditional-probability initialization (plain and normalized)."""
+    rows = []
+    for init in ("random", "condprob", "condprob_normalized"):
+        c = replace(cfg, init_scheme=init)
+        out = run_pipeline(c, data_dir)
+        rows.append({
+            "init": init,
+            **{k: v for k, v in out["metrics"].items() if k != "confusion_matrix"},
+            "final_loss": out["history"]["loss"][-1],
+            "train_acc": out["history"]["acc"][-1],
+        })
+        print(f"[init] {init:15s} F1={out['metrics']['f1']:.3f}")
+    return pd.DataFrame(rows)
+
+
+def sweep_n_concepts(cfg: NFCAConfig, data_dir: str = "data/raw",
+                     n_grid: Sequence[int] = (4, 10, 20, 30)) -> pd.DataFrame:
+    """Effect of the concept budget N on quality + interpretability proxies
+    (README 'Excellent solution' + 'Interpretability Analysis' item 4)."""
+    data = prepare_data(cfg, data_dir)
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+    rows = []
+    for n in n_grid:
+        selected = select_top_concepts(lattice, metric=cfg.selection_metric,
+                                       top_n=n, alpha=cfg.alpha)
+        net = build_network(lattice, selected, data.y_train,
+                            nonlinearity=cfg.nonlinearity, init_scheme=cfg.init_scheme,
+                            attention_head=cfg.gated_head, attributes=data.X_train_bin.columns)
+        net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr,
+                seed=cfg.random_state)
+        m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+        cov = coverage_report(lattice, selected)
+        proxies = interpretability_proxies(lattice, selected)
+        rows.append({
+            "N": n, "n_selected": len(selected), "coverage": cov["coverage"],
+            "avg_purity": proxies["avg_max_purity"], "avg_intent_size": proxies["avg_intent_size"],
+            "frac_clean_concepts": proxies["frac_clean"],
+            "avg_pairwise_jaccard": proxies["avg_pairwise_jaccard"],
+            "n_attributes_used": proxies["n_attributes_used"],
+            **{k: v for k, v in m.items() if k != "confusion_matrix"},
+        })
+        print(f"[N] N={n:2d} F1={m['f1']:.3f} cov={cov['coverage']:.2f} "
+              f"clean={proxies['frac_clean']:.2f}")
+    return pd.DataFrame(rows)
+
+
+def choose_n_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
+                           n_grid: Sequence[int] = (4, 10, 20, 30),
+                           val_fraction: float = 0.25) -> Dict:
+    """Choose the concept budget N on a stratified *validation* split of the
+    train data instead of on the test set (README 'Typical Mistakes': choose N
+    on validation; monitor the validation curve).
+
+    For every N the network is fitted on the fit-part only and scored on the
+    validation part; the best N is then refitted on the full train split and
+    evaluated once on the test set.
+    """
+    data = prepare_data(cfg, data_dir)
+    fit_idx, val_idx = validation_indices(data.y_train, fraction=val_fraction,
+                                          random_state=cfg.random_state)
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+    X_fit = data.X_train_bin.iloc[fit_idx].reset_index(drop=True)
+    y_fit = data.y_train.iloc[fit_idx].reset_index(drop=True)
+    X_val = data.X_train_bin.iloc[val_idx].reset_index(drop=True)
+    y_val = data.y_train.iloc[val_idx].reset_index(drop=True)
+
+    rows = []
+    for n in n_grid:
+        selected = select_top_concepts(lattice, metric=cfg.selection_metric,
+                                       top_n=n, alpha=cfg.alpha)
+        net = build_network(lattice, selected, y_fit, nonlinearity=cfg.nonlinearity,
+                            init_scheme=cfg.init_scheme, attention_head=cfg.gated_head,
+                            attributes=data.X_train_bin.columns, seed=cfg.random_state)
+        net.fit(X_fit, y_fit, n_epochs=cfg.n_epochs, lr=cfg.lr, seed=cfg.random_state)
+        m_val = net.evaluate(X_val, y_val)
+        cov = coverage_report(lattice, selected)
+        rows.append({"N": len(selected), "val_f1": m_val["f1"],
+                     "val_accuracy": m_val["accuracy"],
+                     "coverage_train": cov["coverage"], "params": net.n_parameters})
+        print(f"[val-N] N={len(selected):2d} val F1={m_val['f1']:.3f} cov={cov['coverage']:.2f}")
+    curve = pd.DataFrame(rows)
+    best_n = int(curve.loc[curve["val_f1"].idxmax(), "N"])
+
+    selected = select_top_concepts(lattice, metric=cfg.selection_metric,
+                                   top_n=best_n, alpha=cfg.alpha)
+    net = build_network(lattice, selected, data.y_train, nonlinearity=cfg.nonlinearity,
+                        init_scheme=cfg.init_scheme, attention_head=cfg.gated_head,
+                        attributes=data.X_train_bin.columns, seed=cfg.random_state)
+    net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr,
+            seed=cfg.random_state)
+    m_test = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+    print(f"[val-N] chosen N={best_n} -> test F1={m_test['f1']:.3f}")
+    return {"curve": curve, "best_n": best_n, "lattice": lattice, "selected": selected,
+            "network": net, "test_metrics": m_test,
+            "row": {"model": f"NeuralFCA(val-chosen N={best_n})",
+                    **{k: v for k, v in m_test.items() if k != "confusion_matrix"}}}
+
+
+def stability_across_splits(cfg: NFCAConfig, data_dir: str = "data/raw",
+                            seeds: Sequence[int] = (42, 7, 2026)) -> pd.DataFrame:
+    """Repeat the FULL comparison (baselines + Neural FCA) over >= 3 splits;
+    returns per-run rows (means/stds via ``evaluation.aggregate_runs``).
+    Neural FCA runs through ``run_pipeline`` so stability always reflects the
+    adopted default configuration (threshold tuning included)."""
+    frames = []
+    for seed in seeds:
+        c = replace(cfg, random_state=seed)
+        data = prepare_data(c, data_dir)
+        base = run_baselines(data.X_train, data.y_train,
+                             data.X_test, data.y_test, random_state=seed)["table"]
+        base.insert(0, "seed", seed)
+        frames.append(base)
+
+        out = run_pipeline(c, data_dir)
+        m = out["metrics"]
+        frames.append(pd.DataFrame([{
+            "seed": seed, "model": "NeuralFCA",
+            **{k: v for k, v in m.items() if k != "confusion_matrix"},
+        }]))
+        print(f"[split] seed={seed} done "
+              f"(NeuralFCA F1={m['f1']:.3f})")
+    return pd.concat(frames, ignore_index=True)
+
+
+def sweep_epochs(cfg: NFCAConfig, data_dir: str = "data/raw",
+                 epoch_grid: Sequence[int] = (1000, 2000, 3000, 5000, 10000)) -> pd.DataFrame:
+    """Effect of the training length (README 'Typical Mistakes': Neural FCA
+    often needs 2 000-10 000 epochs; monitor the curve)."""
+    rows = []
+    for n_epochs in epoch_grid:
+        c = replace(cfg, n_epochs=n_epochs)
+        out = run_pipeline(c, data_dir)
+        rows.append({
+            "n_epochs": n_epochs,
+            **{k: v for k, v in out["metrics"].items() if k != "confusion_matrix"},
+            "final_train_loss": out["history"]["loss"][-1],
+            "train_acc": out["history"]["acc"][-1],
+            "train_time_s": out["network"].train_time_s,
+        })
+        print(f"[epochs] {n_epochs:6d} F1={out['metrics']['f1']:.3f} "
+              f"loss={out['history']['loss'][-1]:.4f}")
+    return pd.DataFrame(rows)
+
+
+def ablation_gating(cfg: NFCAConfig, data_dir: str = "data/raw") -> pd.DataFrame:
+    """Architectural ablation: standard head vs concept-gated attention head
+    (the modification), for both initialization schemes."""
+    rows = []
+    for gated in (False, True):
+        for init in ("random", "condprob"):
+            c = replace(cfg, gated_head=gated, init_scheme=init)
+            out = run_pipeline(c, data_dir)
+            rows.append({
+                "gated": gated, "init": init,
+                **{k: v for k, v in out["metrics"].items() if k != "confusion_matrix"},
+                "train_time_s": out["network"].train_time_s,
+            })
+            print(f"[gating] gated={gated} init={init} F1={out['metrics']['f1']:.3f}")
+    return pd.DataFrame(rows)
+
+
+def run_secondary_dataset(cfg: NFCAConfig, data_dir: str = "data/raw",
+                          dataset: str = "breast_cancer",
+                          n_bins: int = 2) -> Dict:
+    """Condensed run on the second dataset: baselines + Neural FCA.
+
+    Breast Cancer has 30 numeric features; 2 percentile bins per feature keep
+    |M| = 60 with clean 'feature > t' style attributes and a tractable
+    k-level diagram.
+    """
+    c = replace(cfg, dataset=dataset, n_bins=n_bins)
+    data = prepare_data(c, data_dir)
+    base = run_baselines(data.X_train, data.y_train, data.X_test, data.y_test,
+                         random_state=c.random_state)["table"]
+
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=c.lattice_algo,
+        max_intent_size=c.max_intent_size, min_extent_size=c.min_extent_size)
+    selected = select_top_concepts(lattice, metric=c.selection_metric,
+                                   top_n=c.top_n, alpha=c.alpha)
+    net = build_network(lattice, selected, data.y_train,
+                        nonlinearity=c.nonlinearity, init_scheme=c.init_scheme,
+                        attention_head=c.gated_head, attributes=data.X_train_bin.columns)
+    net.fit(data.X_train_bin, data.y_train, n_epochs=c.n_epochs, lr=c.lr,
+            seed=c.random_state)
+    m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+    cov = coverage_report(lattice, selected)
+    nfca_row = {"model": "NeuralFCA", **{k: v for k, v in m.items() if k != "confusion_matrix"}}
+    table = pd.concat([base, pd.DataFrame([nfca_row])], ignore_index=True)
+    print(f"[dataset2] {dataset} F1={m['f1']:.3f}")
+    return {"table": table, "config": c, "data": data, "lattice": lattice,
+            "selected": selected, "network": net, "metrics": m, "coverage": cov}
+
+
+# --------------------------------------------------------------------------- #
+# Improvement levers: two-sided concept selection, balanced class loss,
+# validation-tuned decision threshold, deeper k-level diagram, diverse
+# selection, and a seed ensemble — quantified by sweep_improvements and
+# combined protocol-cleanly by select_best_on_validation.
+# --------------------------------------------------------------------------- #
+IMPROVEMENT_VARIANTS = [
+    ("default (one-sided F1 selection)", {}),
+    ("two-sided selection: f1_any", {"selection_metric": "f1_any"}),
+    ("two-sided selection: weighted_any@0.50", {"selection_metric": "weighted_any@0.50"}),
+    ("two-sided selection: weighted_any@0.75", {"selection_metric": "weighted_any@0.75"}),
+    ("two-sided selection: purity_any", {"selection_metric": "purity_any"}),
+]
+
+
+def _improvement_row(label: str, cfg_: NFCAConfig, out: Dict) -> Dict:
+    return {"variant": label, "config": cfg_.tag,
+            **{k: v for k, v in out["metrics"].items() if k != "confusion_matrix"},
+            "n_selected": len(out["selected"]),
+            "coverage": out["coverage"]["coverage"],
+            "params": out["network"].n_parameters,
+            "decision_threshold": out["network"].decision_threshold_,
+            "train_time_s": out["network"].train_time_s}
+
+
+def sweep_improvements(cfg: NFCAConfig, data_dir: str = "data/raw") -> pd.DataFrame:
+    """Quantify every improvement lever on the fixed split (analysis view —
+    the protocol-clean choice is made by ``select_best_on_validation``).
+    The levers are isolated from the adopted default (which already tunes the
+    decision threshold) by switching threshold tuning off in the base rows."""
+    cfg = replace(cfg, tune_threshold=False)
+    rows = []
+    for label, over in IMPROVEMENT_VARIANTS:
+        c = replace(cfg, **over)
+        out = run_pipeline(c, data_dir)
+        rows.append(_improvement_row(label, c, out))
+        print(f"[improve] {label:42s} F1={out['metrics']['f1']:.3f}")
+
+    extra = [
+        ("adopted default: + tuned threshold", {"tune_threshold": True}),
+        ("default + balanced class loss", {"class_weight": "balanced"}),
+        ("default + tuned threshold", {"tune_threshold": True}),
+        ("f1_any + balanced loss + threshold", {"selection_metric": "f1_any",
+                                                "class_weight": "balanced",
+                                                "tune_threshold": True}),
+        ("weighted_any@0.50 + both levers", {"selection_metric": "weighted_any@0.50",
+                                             "class_weight": "balanced",
+                                             "tune_threshold": True}),
+        ("deeper diagram k=4 (default selection)", {"max_intent_size": 4}),
+        ("k=4 + weighted_any@0.50", {"max_intent_size": 4,
+                                     "selection_metric": "weighted_any@0.50"}),
+        ("diverse selection on weighted_any@0.50", {"selection_metric": "weighted_any@0.50",
+                                                    "selection_strategy": "diverse"}),
+    ]
+    for label, over in extra:
+        c = replace(cfg, **over)
+        out = run_pipeline(c, data_dir)
+        rows.append(_improvement_row(label, c, out))
+        print(f"[improve] {label:42s} F1={out['metrics']['f1']:.3f}")
+
+    ens = fit_ensemble(cfg, data_dir)
+    rows.append(ens["row"])
+    return pd.DataFrame(rows)
+
+
+class ConceptEnsemble:
+    """Average the class probabilities of several concept networks trained
+    identically except for the torch seed (seed bagging).  Every member stays
+    fully interpretable; the ensemble only reduces variance."""
+
+    def __init__(self, members: Sequence):
+        self.members = list(members)
+        self.train_time_s = float(sum(m.train_time_s for m in self.members))
+        self.n_parameters = int(sum(m.n_parameters for m in self.members))
+
+    def predict_proba(self, X_bin: pd.DataFrame) -> np.ndarray:
+        return np.mean([m.predict_proba(X_bin) for m in self.members], axis=0)
+
+    def predict(self, X_bin: pd.DataFrame):
+        return self.members[0].class_values[self.predict_proba(X_bin).argmax(axis=1)]
+
+    def evaluate(self, X_bin: pd.DataFrame, y) -> Dict:
+        proba = self.predict_proba(X_bin)
+        return compute_metrics(np.asarray(y), self.predict(X_bin),
+                               proba[:, self.members[0].positive_class])
+
+
+def fit_ensemble(cfg: NFCAConfig, data_dir: str = "data/raw",
+                 seeds: Sequence[int] = (42, 7, 2026)) -> Dict:
+    """Train one concept network per torch seed on the SAME split and the SAME
+    selected concepts, and return their probability-averaging ensemble.
+
+    Members are initialized with ``init_scheme="random"`` on purpose: with the
+    conditional-probability initialization full-batch Adam training is
+    deterministic, so different seeds would produce *identical* members and
+    the ensemble would degenerate to a single network.  Random restarts are
+    the classic seed-bagging lever; the lattice structure (edges, intents)
+    stays fully interpretable in every member."""
+    data = prepare_data(cfg, data_dir)
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+    selected = select_top_concepts(lattice, metric=cfg.selection_metric,
+                                   top_n=cfg.top_n, alpha=cfg.alpha,
+                                   strategy=cfg.selection_strategy)
+    members = []
+    for s in seeds:
+        net = build_network(lattice, selected, data.y_train,
+                            nonlinearity=cfg.nonlinearity, init_scheme="random",
+                            attention_head=cfg.gated_head,
+                            attributes=data.X_train_bin.columns, seed=s)
+        net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr, seed=s)
+        members.append(net)
+        print(f"[ensemble]   seed={s}  test F1={net.evaluate(data.X_test_bin, data.y_test)['f1']:.3f}")
+    ens = ConceptEnsemble(members)
+    m = ens.evaluate(data.X_test_bin, data.y_test)
+    print(f"[ensemble]   {len(members)} members -> test F1={m['f1']:.3f}")
+    return {"ensemble": ens, "metrics": m,
+            "row": {"variant": f"seed ensemble ({len(members)} random-init members)",
+                    **{k: v for k, v in m.items() if k != "confusion_matrix"},
+                    "n_selected": len(selected), "coverage": None,
+                    "params": ens.n_parameters,
+                    "decision_threshold": None,
+                    "train_time_s": ens.train_time_s}}
+
+
+def select_best_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
+                              val_fraction: float = 0.25,
+                              candidates: Optional[Sequence[Tuple[str, dict]]] = None) -> Dict:
+    """Protocol-clean model selection (README: 'choose N on validation',
+    generalized to the whole configuration): every candidate is fitted on the
+    fit-part of a stratified train split and scored on the validation part;
+    the validation winner is refitted on the full train split and evaluated
+    on the test set exactly once.  Threshold-tuning candidates tune their
+    threshold on the validation split.  The levers are isolated from the
+    adopted default by disabling its threshold tuning in the base candidates;
+    explicitly-tuned candidates re-enable it."""
+    cfg = replace(cfg, tune_threshold=False)
+    if candidates is None:
+        candidates = list(IMPROVEMENT_VARIANTS) + [
+            ("default + balanced class loss", {"class_weight": "balanced"}),
+            ("default + tuned threshold", {"tune_threshold": True}),
+            ("f1_any + balanced loss + threshold", {"selection_metric": "f1_any",
+                                                    "class_weight": "balanced",
+                                                    "tune_threshold": True}),
+            ("weighted_any@0.50 + both levers", {"selection_metric": "weighted_any@0.50",
+                                                 "class_weight": "balanced",
+                                                 "tune_threshold": True}),
+        ]
+    data = prepare_data(cfg, data_dir)
+    fit_idx, val_idx = validation_indices(data.y_train, fraction=val_fraction,
+                                          random_state=cfg.random_state)
+    X_fit = data.X_train_bin.iloc[fit_idx].reset_index(drop=True)
+    y_fit = data.y_train.iloc[fit_idx].reset_index(drop=True)
+    X_val = data.X_train_bin.iloc[val_idx].reset_index(drop=True)
+    y_val = data.y_train.iloc[val_idx].reset_index(drop=True)
+    lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+
+    rows, probes = [], {}
+    for label, over in candidates:
+        c = replace(cfg, **over)
+        selected = select_top_concepts(lattice, metric=c.selection_metric,
+                                       top_n=c.top_n, alpha=c.alpha,
+                                       strategy=c.selection_strategy)
+        net = build_network(lattice, selected, y_fit, nonlinearity=c.nonlinearity,
+                            init_scheme=c.init_scheme, attention_head=c.gated_head,
+                            attributes=data.X_train_bin.columns, seed=c.random_state)
+        net.fit(X_fit, y_fit, n_epochs=c.n_epochs, lr=c.lr, seed=c.random_state,
+                class_weight=c.class_weight)
+        if c.tune_threshold:
+            net.decision_threshold_ = net.tune_threshold(X_val, y_val)
+        val_f1 = net.evaluate(X_val, y_val)["f1"]
+        rows.append({"variant": label, "val_f1": val_f1, "params": net.n_parameters})
+        probes[label] = (c, net)
+        print(f"[val-select] {label:42s} val F1={val_f1:.3f}")
+
+    table = pd.DataFrame(rows).sort_values("val_f1", ascending=False).reset_index(drop=True)
+    best_label = str(table.loc[0, "variant"])
+    best_cfg, best_probe = probes[best_label]
+
+    selected = select_top_concepts(lattice, metric=best_cfg.selection_metric,
+                                   top_n=best_cfg.top_n, alpha=best_cfg.alpha,
+                                   strategy=best_cfg.selection_strategy)
+    final = build_network(lattice, selected, data.y_train,
+                          nonlinearity=best_cfg.nonlinearity,
+                          init_scheme=best_cfg.init_scheme,
+                          attention_head=best_cfg.gated_head,
+                          attributes=data.X_train_bin.columns,
+                          seed=best_cfg.random_state)
+    final.fit(data.X_train_bin, data.y_train, n_epochs=best_cfg.n_epochs,
+              lr=best_cfg.lr, seed=best_cfg.random_state,
+              class_weight=best_cfg.class_weight)
+    if best_cfg.tune_threshold:
+        final.decision_threshold_ = best_probe.decision_threshold_
+    m = evaluate_nfca_on_bins(final, data.X_test_bin, data.y_test)
+    final_row = {"variant": f"VALIDATION-CHOSEN: {best_label}",
+                 **{k: v for k, v in m.items() if k != "confusion_matrix"},
+                 "decision_threshold": final.decision_threshold_,
+                 "params": final.n_parameters}
+    print(f"[val-select] chosen: {best_label} -> test F1={m['f1']:.3f}")
+    return {"table": table, "best_tag": best_label, "final_row": final_row,
+            "network": final, "config": best_cfg}

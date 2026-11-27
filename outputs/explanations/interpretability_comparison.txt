@@ -1,0 +1,58 @@
+{
+  "neural_fca": {
+    "units": 30,
+    "avg_intent_size": 2.6333333333333333,
+    "units_are": "disjunctive concepts (intent = readable attribute set, extent = the objects whose attributes fire the neuron)",
+    "per_object_explanation": "activation path: fired concepts + trained conditional-probability weights (+ attention)",
+    "global_structure": "concept lattice (covering relation, levels)"
+  },
+  "decision_tree": {
+    "units": 14,
+    "units_are": "conjunctive rules (paths root->leaf)",
+    "example_rules": [
+      "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI <= 45.40 AND Pregnancies <= 7.50 THEN class=0 (n=231, purity=0.92)",
+      "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI <= 45.40 AND Pregnancies > 7.50 THEN class=1 (n=4, purity=0.75)",
+      "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI > 45.40 AND Insulin <= 230.00 THEN class=1 (n=5, purity=1.00)",
+      "IF Glucose <= 132.50 AND Age <= 30.50 AND BMI > 45.40 AND Insulin > 230.00 THEN class=0 (n=1, purity=1.00)",
+      "IF Glucose <= 132.50 AND Age > 30.50 AND BMI <= 26.90 THEN class=0 (n=29, purity=1.00)"
+    ]
+  },
+  "logistic_regression": {
+    "units": 8,
+    "units_are": "linear feature weights",
+    "top_features": [
+      {
+        "feature": "Glucose",
+        "coefficient": 1.161356187873603
+      },
+      {
+        "feature": "BMI",
+        "coefficient": 0.7239113915243414
+      },
+      {
+        "feature": "Pregnancies",
+        "coefficient": 0.44042388000992005
+      },
+      {
+        "feature": "DiabetesPedigreeFunction",
+        "coefficient": 0.2122352827640921
+      },
+      {
+        "feature": "Age",
+        "coefficient": 0.12601175638301004
+      },
+      {
+        "feature": "SkinThickness",
+        "coefficient": -0.05824771009674606
+      },
+      {
+        "feature": "BloodPressure",
+        "coefficient": -0.057382244828617625
+      },
+      {
+        "feature": "Insulin",
+        "coefficient": -0.03068993852432596
+      }
+    ]
+  }
+}

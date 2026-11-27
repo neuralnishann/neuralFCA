@@ -1,0 +1,131 @@
+{
+  "dataset": {
+    "name": "Pima Indians Diabetes",
+    "n_rows": 768,
+    "n_features_raw": 8,
+    "target": "Outcome"
+  },
+  "binarization": {
+    "strategy": "percentile",
+    "n_bins": 3,
+    "n_attributes": 23,
+    "per_feature": [
+      {
+        "feature": "Pregnancies",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [2.0, 5.0]"
+      },
+      {
+        "feature": "Glucose",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [105.7, 129.0]"
+      },
+      {
+        "feature": "BloodPressure",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [68.0, 76.0]"
+      },
+      {
+        "feature": "SkinThickness",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [28.0, 30.0]"
+      },
+      {
+        "feature": "Insulin",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 2,
+        "n_missing_train": 0,
+        "parameters": "2 interval bins, cuts at [125.0]"
+      },
+      {
+        "feature": "BMI",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [29.6, 34.7]"
+      },
+      {
+        "feature": "DiabetesPedigreeFunction",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [0.2717, 0.5453]"
+      },
+      {
+        "feature": "Age",
+        "type": "numeric",
+        "strategy": "percentile",
+        "n_attributes": 3,
+        "n_missing_train": 0,
+        "parameters": "3 interval bins, cuts at [25.0, 37.0]"
+      }
+    ]
+  },
+  "lattice": {
+    "algorithm": "direct",
+    "k_max_intent_size": 3,
+    "min_extent_size": 5,
+    "n_concepts_kept": 2016,
+    "level_sizes_full_k_diagram": {
+      "1": 23,
+      "2": 252,
+      "3": 1741
+    }
+  },
+  "selection": {
+    "metric": "f1",
+    "alpha": 0.5,
+    "n_selected": 30,
+    "coverage": 0.9635416666666666,
+    "avg_extent": 337.5
+  },
+  "network": {
+    "n_inputs": 23,
+    "n_hidden_layers": 3,
+    "neurons_per_layer": [
+      1,
+      9,
+      20
+    ],
+    "n_outputs": 2,
+    "n_concepts": 30,
+    "n_connections": 185,
+    "n_parameters": 215,
+    "n_weight_entries": 989,
+    "nonlinearity": "sigmoid",
+    "init_scheme": "condprob",
+    "attention_head": true,
+    "level_sizes_before_selection": {
+      "1": 23,
+      "2": 252,
+      "3": 1741
+    },
+    "level_sizes_after_selection": {
+      "1": 1,
+      "2": 9,
+      "3": 20
+    },
+    "optimizer": "Adam",
+    "lr": 0.01,
+    "n_epochs": 3000,
+    "loss": "CrossEntropyLoss",
+    "decision_threshold": 0.37999999999999995,
+    "train_time_s": 1.4687279999998282,
+    "train_time_per_epoch_s": 0.0004895759999999427
+  }
+}

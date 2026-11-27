@@ -1,0 +1,9 @@
+feature,type,strategy,n_attributes,n_missing_train,parameters
+Pregnancies,numeric,percentile,3,0,"3 interval bins, cuts at [2.0, 5.0]"
+Glucose,numeric,percentile,3,0,"3 interval bins, cuts at [105.7, 129.0]"
+BloodPressure,numeric,percentile,3,0,"3 interval bins, cuts at [68.0, 76.0]"
+SkinThickness,numeric,percentile,3,0,"3 interval bins, cuts at [28.0, 30.0]"
+Insulin,numeric,percentile,2,0,"2 interval bins, cuts at [125.0]"
+BMI,numeric,percentile,3,0,"3 interval bins, cuts at [29.6, 34.7]"
+DiabetesPedigreeFunction,numeric,percentile,3,0,"3 interval bins, cuts at [0.2717, 0.5453]"
+Age,numeric,percentile,3,0,"3 interval bins, cuts at [25.0, 37.0]"

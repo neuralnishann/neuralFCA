@@ -1,0 +1,19 @@
+C2 (level 2): [Age > 37 OR Glucose > 129]
+  extent: 282 objects; purity(positive) = 0.56; precision = 0.56, recall = 0.78, F1 = 0.65
+  trained weights to classes: 0: -9.97  1: +10.97
+
+C22 (level 3): [BMI in (29.6, 34.7] OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129]
+  extent: 396 objects; purity(positive) = 0.46; precision = 0.46, recall = 0.90, F1 = 0.61
+  trained weights to classes: 0: +7.21  1: -6.21
+
+C11 (level 3): [Age > 37 OR Age in (25, 37] OR Glucose > 129]
+  extent: 415 objects; purity(positive) = 0.45; precision = 0.45, recall = 0.93, F1 = 0.61
+  trained weights to classes: 0: +6.79  1: -5.79
+
+C21 (level 3): [BMI > 34.7 OR Glucose > 129 OR SkinThickness > 30]
+  extent: 342 objects; purity(positive) = 0.49; precision = 0.49, recall = 0.83, F1 = 0.62
+  trained weights to classes: 0: +6.60  1: -5.60
+
+C9 (level 2): [Glucose > 129 OR Pregnancies > 5]
+  extent: 278 objects; purity(positive) = 0.55; precision = 0.55, recall = 0.77, F1 = 0.64
+  trained weights to classes: 0: -4.05  1: +5.05
