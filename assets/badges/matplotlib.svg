@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="149" height="20" role="img" aria-label="Matplotlib: 3.11.2">
+  <title>Matplotlib: 3.11.2</title>
+  <defs><clipPath id="r"><rect width="149" height="20" rx="3"/></clipPath></defs>
+  <g clip-path="url(#r)">
+    <rect width="89" height="20" fill="#1A1A1A"/>
+    <rect x="89" width="60" height="20" fill="#FFFFFF"/>
+  </g>
+  <g fill="#FFFFFF" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" font-weight="600">
+    <text x="45.5" y="14">Matplotlib</text>
+  </g>
+  <g fill="#1A1A1A" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="118.0" y="14">3.11.2</text>
+  </g>
+  <rect width="149" height="20" rx="3" fill="none" stroke="#1A1A1A"/>
+</svg>

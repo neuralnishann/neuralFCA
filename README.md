@@ -1,20 +1,18 @@
+<div align="center">
+
 # Neural FCA: Interpretable Neural Networks on Concept Lattices
 
-![Python](https://img.shields.io/badge/Python-3.14.7-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.15.0-EE4C2C?logo=pytorch&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9.1-F7931E?logo=scikitlearn&logoColor=white)
-![FCApy](https://img.shields.io/badge/FCApy-0.1.4.5-2C3E50)
-![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-1A476F)
-![NumPy](https://img.shields.io/badge/NumPy-2.5.5-013243?logo=numpy&logoColor=white)
-![pandas](https://img.shields.io/badge/pandas-3.1.1-150458?logo=pandas&logoColor=white)
-![Matplotlib](https://img.shields.io/badge/Matplotlib-3.11.2-11557C?logo=matplotlib&logoColor=white)
-![tests](https://img.shields.io/badge/self--checks-7%2F7%20passing-success)
+<img src="assets/badges/python.svg" alt="Python 3.14.7">&nbsp;<img src="assets/badges/pytorch.svg" alt="PyTorch 2.15.0">&nbsp;<img src="assets/badges/scikit_learn.svg" alt="scikit-learn 1.9.1">&nbsp;<img src="assets/badges/fcapy.svg" alt="FCApy 0.1.4.5">&nbsp;<img src="assets/badges/xgboost.svg" alt="XGBoost 3.4.1">&nbsp;<img src="assets/badges/numpy.svg" alt="NumPy 2.5.5">&nbsp;<img src="assets/badges/pandas.svg" alt="pandas 3.1.1">&nbsp;<img src="assets/badges/matplotlib.svg" alt="Matplotlib 3.11.2">&nbsp;<img src="assets/badges/tests.svg" alt="self-checks 7/7 passing">
+
+**S. M. Gazzali Arafat Nishan**
+
+Faculty of Computer Science (FCS) · National Research University Higher School of Economics
+
+*Course project — Ordered Sets for Data Analysis*
 
 *Built and tested with the versions above — pinned in [`requirements.txt`](requirements.txt) / [`pyproject.toml`](pyproject.toml).*
 
-> Course project for **Ordered Sets for Data Analysis**
-> Author: **S. M. Gazzali Arafat Nishan** — Faculty of Computer Science (FCS),
-> National Research University Higher School of Economics.
+</div>
 
 ## Abstract
 
