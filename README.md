@@ -6,11 +6,9 @@
 <a href="reports/report.pdf">Course report</a> |
 <a href="reports/presentation.pdf">Presentation</a>
 
-<<<<<<< HEAD
 =======
 <img src="assets/badges/python.svg" alt="Python 3.14.7">&nbsp;<img src="assets/badges/pytorch.svg" alt="PyTorch 2.15.0">&nbsp;<img src="assets/badges/scikit_learn.svg" alt="scikit-learn 1.9.1">&nbsp;<img src="assets/badges/fcapy.svg" alt="FCApy 0.1.4.5">&nbsp;<img src="assets/badges/xgboost.svg" alt="XGBoost 3.4.1">&nbsp;<img src="assets/badges/numpy.svg" alt="NumPy 2.5.5">&nbsp;<img src="assets/badges/pandas.svg" alt="pandas 3.1.1">&nbsp;<img src="assets/badges/matplotlib.svg" alt="Matplotlib 3.11.2">&nbsp;<img src="assets/badges/tests.svg" alt="self-checks 9/9 passing">
 
->>>>>>> 04b8578 (NeuralFCAFinalUpdate)
 **S M Gazzali Arafat Nishan**
 
 Faculty of Computer Science (FCS) · National Research University Higher School of Economics
@@ -44,7 +42,7 @@ a held-out validation split.
 n = 192, primary metric F1 on the positive class:
 
 | Model | Accuracy | **F1** | Precision | Recall | ROC-AUC |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | kNN | 0.724 | 0.569 | 0.625 | 0.522 | 0.782 |
 | Naive Bayes | 0.724 | 0.613 | 0.600 | 0.627 | 0.780 |
 | Logistic Regression | 0.724 | 0.562 | 0.630 | 0.507 | 0.824 |
@@ -191,7 +189,7 @@ attributes for Neural FCA. The data loader downloads and caches the public
 dataset on first use.
 
 | Command / stage | Artifacts |
-|---|---|
+| --- | --- |
 | `python -m src.experiments` | `outputs/metrics/*.csv` (including `titanic_comparison.csv`), `experiments.json`, `protocol_summary.json`, figures, lattice, and explanations |
 | `notebooks/01` | EDA figures, binarization spec, `data/processed/` |
 | `notebooks/02` | baseline table (7 models) |
@@ -246,8 +244,8 @@ selection.
 ## Fixed protocol parameters
 
 | Stage | Parameter |
-|---|---|
-| Binarization | quantile, up to 3 bins per numeric feature; |M| = 23 |
+| --- | --- |
+| Binarization | quantile, up to 3 bins per numeric feature; | M | = 23 |
 | Lattice | direct enumerator, k = 3, min extent 5 → 2 016 concepts |
 | Selection | F1 metric, N = 30, training coverage 0.964 (21 of 576 objects uncovered), avg. extent 338 |
 | Network | sigmoid, attention head, 3 layers [1, 9, 20], 215 active parameters (989 stored entries) |
