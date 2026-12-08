@@ -26,6 +26,9 @@ env/
 *.egg-info/
 build/
 
+# Generated train/test contexts (recreated by notebook 01 / src.experiments)
+data/processed/*.csv
+
 # LaTeX build artifacts (recreated by pdflatex; keep .tex and .pdf only)
 *.aux
 *.log
@@ -33,13 +36,15 @@ build/
 *.toc
 *.nav
 *.snm
+*.fdb_latexmk
+*.fls
+*.lof
+*.lot
 
 # Editable sources stay on the local computer; only the compiled PDFs go to GitHub
 reports/*.tex
 reports/*.pptx
 
-# Generated binarized context (recreated by notebook 01 / src.experiments)
-data/processed/*.csv
 
 # Course-provided reference material — local copies only, not part of the
 # submission deliverables

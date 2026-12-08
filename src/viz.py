@@ -310,10 +310,12 @@ def plot_sweep_bars(df: pd.DataFrame, x: str, y: str = "f1", hue: Optional[str] 
 
 
 def plot_n_sweep(df: pd.DataFrame, path: Optional[str] = None):
-    """Accuracy vs interpretability proxies across the concept budget N."""
+    """Quality vs interpretability proxies across the concept budget N."""
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.4))
-    axes[0].plot(df["N"], df["f1"], "o-", color="#4c72b0", label="F1")
-    axes[0].plot(df["N"], df["accuracy"], "s--", color="#55a868", label="accuracy")
+    f1_col = "val_f1" if "val_f1" in df.columns else "f1"
+    accuracy_col = "val_accuracy" if "val_accuracy" in df.columns else "accuracy"
+    axes[0].plot(df["N"], df[f1_col], "o-", color="#4c72b0", label="F1")
+    axes[0].plot(df["N"], df[accuracy_col], "s--", color="#55a868", label="accuracy")
     axes[0].set_xlabel("N selected concepts"); axes[0].legend(); axes[0].set_title("Quality")
     axes[1].plot(df["N"], df["coverage"], "o-", color="#c44e52")
     axes[1].set_xlabel("N"); axes[1].set_title("Train-set coverage")

@@ -124,8 +124,8 @@
     "lr": 0.01,
     "n_epochs": 3000,
     "loss": "CrossEntropyLoss",
-    "decision_threshold": 0.37999999999999995,
-    "train_time_s": 1.4687279999998282,
-    "train_time_per_epoch_s": 0.0004895759999999427
+    "decision_threshold": 0.4099999999999999,
+    "train_time_s": 1.512191249999887,
+    "train_time_per_epoch_s": 0.0005040637499999623
   }
 }

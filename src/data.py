@@ -224,14 +224,24 @@ def mark_zero_as_missing(df: pd.DataFrame, columns: List[str]) -> pd.DataFrame:
 
 class MedianImputer:
     """Leakage-free median imputation: medians are *fitted on the train split*
-    only and reused on the test split (README: handling of missing values)."""
+    only for numeric columns. Categorical columns are left unchanged so their
+    missing values can be represented as a category by the encoders."""
 
     def __init__(self, columns: Optional[List[str]] = None):
         self.columns = columns
         self.medians_: Dict[str, float] = {}
 
     def fit(self, df: pd.DataFrame) -> "MedianImputer":
-        cols = self.columns if self.columns is not None else list(df.columns)
+        """Learn medians for numeric columns only, unless columns are specified."""
+        cols = self.columns if self.columns is not None else list(
+            df.select_dtypes(include=[np.number]).columns
+        )
+        missing = set(cols) - set(df.columns)
+        if missing:
+            raise ValueError(f"Imputation columns not found: {sorted(missing)}")
+        non_numeric = [c for c in cols if not pd.api.types.is_numeric_dtype(df[c])]
+        if non_numeric:
+            raise TypeError(f"Median imputation requires numeric columns: {non_numeric}")
         self.medians_ = {c: float(df[c].median()) for c in cols}
         return self
 

@@ -1,2 +1,2 @@
-variant,accuracy,f1,precision,recall,roc_auc,decision_threshold,params
-VALIDATION-CHOSEN: default + tuned threshold,0.765625,0.6853146853146853,0.6447368421052632,0.7313432835820896,0.7955223880597015,0.37999999999999995,215
+model,variant,val_f1_mean,decision_threshold,params
+NeuralFCA (validation-selected: purity_any + tuned threshold),VALIDATION-CHOSEN: purity_any + tuned threshold,0.6690768993681616,0.4499999999999999,208

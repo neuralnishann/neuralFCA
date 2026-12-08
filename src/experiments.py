@@ -73,7 +73,7 @@ def main(data_dir: str = "data/raw") -> Dict:
     base_cfg = NFCAConfig()
 
     # ------------------------------------------------------------------ #
-    print("== E0: main configuration (primary dataset) ==")
+    print("== E0: predeclared main configuration (primary dataset) ==")
     main_out = run_pipeline(base_cfg, data_dir)
     results["main"] = {
         "row": main_out["row"],
@@ -127,7 +127,8 @@ def main(data_dir: str = "data/raw") -> Dict:
           "attribute_target_table")
 
     base_tbl = run_baselines(data.X_train, data.y_train, data.X_test,
-                             data.y_test, random_state=base_cfg.random_state)["table"]
+                             data.y_test, random_state=base_cfg.random_state,
+                             categorical_columns=data.ds.categorical_columns)["table"]
     main_table = pd.concat(
         [base_tbl, pd.DataFrame([{k: v for k, v in main_out["row"].items()
                                   if k in base_tbl.columns}])],
@@ -196,6 +197,21 @@ def main(data_dir: str = "data/raw") -> Dict:
     }
     _save(ds2["table"], "dataset2_comparison")
 
+    print("== E8b: mixed-type dataset (Titanic) ==")
+    mixed = run_secondary_dataset(base_cfg, data_dir=data_dir,
+                                  dataset="titanic", n_bins=3)
+    results["mixed_dataset"] = {
+        "table": mixed["table"].to_dict(orient="records"),
+        "metrics": {k: v for k, v in mixed["metrics"].items()
+                    if k != "confusion_matrix"},
+        "coverage": mixed["coverage"],
+        "n_attributes": mixed["data"].n_attributes,
+        "n_concepts_kept": len(mixed["lattice"]),
+        "n_selected": len(mixed["selected"]),
+        "decision_threshold": mixed["network"].decision_threshold_,
+    }
+    _save(mixed["table"], "titanic_comparison")
+
     print("== E10: improvement levers (two-sided selection, balanced loss, "
           "threshold tuning, k=4, diverse, ensemble) ==")
     results["improvements"] = sweep_improvements(base_cfg, data_dir=data_dir)
@@ -206,7 +222,7 @@ def main(data_dir: str = "data/raw") -> Dict:
                         title="Improvement levers (fixed split)",
                         path="outputs/figures/e10_improvements.png")
 
-    print("== E11: validation-based model selection ==")
+    print("== E11: validation-only model selection (no test scoring in E11) ==")
     val_sel = select_best_on_validation(base_cfg, data_dir=data_dir)
     results["validation_selection"] = {
         "table": val_sel["table"].to_dict(orient="records"),
@@ -253,6 +269,7 @@ def main(data_dir: str = "data/raw") -> Dict:
     # interpretability comparison vs DT / LR
     base_models = run_baselines(data.X_train, data.y_train, data.X_test,
                                 data.y_test, random_state=base_cfg.random_state,
+                                categorical_columns=data.ds.categorical_columns,
                                 return_models=True)["models"]
     interp = interpretability_comparison(
         net, lattice, base_models["DecisionTree"], base_models["LogReg"],
@@ -318,9 +335,11 @@ def main(data_dir: str = "data/raw") -> Dict:
                     "level_sizes_full_k_diagram": {str(k): int(v)
                                                    for k, v in lattice.level_sizes().items()}},
         "selection": {"metric": base_cfg.selection_metric, "alpha": base_cfg.alpha,
+                      "top_n_budget": base_cfg.top_n,
                       "n_selected": len(main_out["selected"]),
                       "coverage": main_out["coverage"]["coverage"],
-                      "avg_extent": main_out["coverage"]["avg_extent_size"]},
+                      "avg_extent": main_out["coverage"]["avg_extent_size"],
+                      "configuration": "predeclared F1 selection, N=30"},
         "network": {**net_arch,
                     "level_sizes_before_selection": {str(k): int(v)
                                                      for k, v in lattice.level_sizes().items()},

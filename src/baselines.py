@@ -3,9 +3,10 @@ Standard ML baselines, evaluated on the SAME splits / metric as Neural FCA
 (README 'Baseline Models': fair comparison, explicit preprocessing note).
 
 Baselines: kNN, Naive Bayes, Logistic Regression, SVM, Decision Tree,
-Random Forest, XGBoost.  All receive the *imputed raw numeric features*
-(standardized where the model needs it) — this preprocessing difference vs
-Neural FCA (binarized attributes) is stated in the report.
+Random Forest, XGBoost. Numeric features are median-imputed and standardized
+where needed; categorical features are one-hot encoded from training levels.
+This preprocessing difference vs Neural FCA (binarized attributes) is stated
+in the report.
 
 The Decision Tree and Logistic Regression are also exported in interpretable
 form (rules / coefficients) for the interpretability comparison — see
@@ -17,7 +18,7 @@ import pickle
 import subprocess
 import sys
 from importlib.util import find_spec as _find_spec
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 
+from .data import make_tabular_views
 from .evaluation import compute_metrics
 
 # XGBoost must be imported *before* torch: importing it after torch makes
@@ -151,19 +153,32 @@ def run_baselines(
     y_test: pd.Series,
     random_state: int = 42,
     return_models: bool = False,
+    categorical_columns: Optional[Sequence[str]] = None,
 ):
     """Fit + evaluate every baseline on the given split.
 
+    Categorical features are one-hot encoded using levels from the training
+    split. If not supplied, non-numeric columns are treated as categorical;
+    numeric categorical codes should be named explicitly by the caller.
+
     Returns ``{'table': DataFrame, 'models': Dict[str, Pipeline]}``.
     """
+    if categorical_columns is None:
+        categorical_columns = [
+            c for c in X_train.columns
+            if not pd.api.types.is_numeric_dtype(X_train[c])
+        ]
+    X_train_model, X_test_model = make_tabular_views(
+        X_train, X_test, list(categorical_columns),
+    )
     rows: List[Dict] = []
     models = build_baselines(random_state)
     for name, pipe in models.items():
-        pipe.fit(X_train, y_train)
-        y_pred = pipe.predict(X_test)
+        pipe.fit(X_train_model, y_train)
+        y_pred = pipe.predict(X_test_model)
         y_prob = None
         if hasattr(pipe, "predict_proba"):
-            y_prob = pipe.predict_proba(X_test)[:, 1]
+            y_prob = pipe.predict_proba(X_test_model)[:, 1]
         m = compute_metrics(y_test, y_pred, y_prob)
         rows.append({"model": name, **m})
     table = pd.DataFrame(rows)

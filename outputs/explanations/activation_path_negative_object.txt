@@ -254,7 +254,7 @@
     "0": 0.6564178466796875,
     "1": 0.3435821235179901
   },
-  "decision_threshold": 0.37999999999999995,
+  "decision_threshold": 0.4099999999999999,
   "predicted": "0",
-  "sentence": "The object has Age in (25, 37], BMI in (29.6, 34.7], BloodPressure > 76, DiabetesPedigreeFunction > 0.5453, Glucose in (105.7, 129], Insulin > 125, Pregnancies in (2, 5], SkinThickness <= 28. It activates 17 of 30 concept neurons; the strongest support for class '0' comes from 'BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5' (+0.44), 'Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129' (+0.34), 'DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5' (+0.16). Class probabilities: 0 = 0.66, 1 = 0.34; by its positive-class probability 0.34 compared with the tuned threshold 0.38 the network predicts '0' (true: '0')."
+  "sentence": "The object has Age in (25, 37], BMI in (29.6, 34.7], BloodPressure > 76, DiabetesPedigreeFunction > 0.5453, Glucose in (105.7, 129], Insulin > 125, Pregnancies in (2, 5], SkinThickness <= 28. It activates 17 of 30 concept neurons; the strongest support for class '0' comes from 'BloodPressure > 76 OR Glucose > 129 OR Pregnancies > 5' (+0.44), 'Age > 37 OR DiabetesPedigreeFunction > 0.5453 OR Glucose > 129' (+0.34), 'DiabetesPedigreeFunction > 0.5453 OR Glucose > 129 OR Pregnancies > 5' (+0.16). Class probabilities: 0 = 0.66, 1 = 0.34; by its positive-class probability 0.34 compared with the tuned threshold 0.41 the network predicts '0' (true: '0')."
 }

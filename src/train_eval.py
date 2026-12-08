@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import asdict, dataclass, field, replace
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -98,35 +98,102 @@ class PreparedData:
     X_test_bin: pd.DataFrame
     binarizer_spec: str
     n_attributes: int
+    X_val: Optional[pd.DataFrame] = None
+    y_val: Optional[pd.Series] = None
+    X_val_bin: Optional[pd.DataFrame] = None
+    X_calibration: Optional[pd.DataFrame] = None
+    y_calibration: Optional[pd.Series] = None
+    X_calibration_bin: Optional[pd.DataFrame] = None
     binarizer: Optional[object] = None       # fitted Binarizer (spec + cut points)
 
 
-def prepare_data(cfg: NFCAConfig, data_dir: str = "data/raw") -> PreparedData:
-    """Split (stratified, fixed seed) -> impute -> binarize.  No leakage:
-    imputation medians and binning cut points are fitted on the train split."""
+def prepare_data(
+    cfg: NFCAConfig,
+    data_dir: str = "data/raw",
+    validation_fraction: Optional[float] = None,
+    calibration_fraction: Optional[float] = None,
+    validation_random_state: Optional[int] = None,
+) -> PreparedData:
+    """Split -> fit preprocessing on the fit rows -> transform held-out rows.
+
+    With ``validation_fraction``, the returned train rows are separated from
+    validation before imputation, binarization, lattice construction, or
+    concept selection. ``calibration_fraction`` reserves a further subset of
+    those fit rows for threshold calibration, leaving validation independent
+    for model selection.
+    """
+    if calibration_fraction is not None and validation_fraction is None:
+        raise ValueError("calibration_fraction requires validation_fraction")
+    for name, fraction in (("validation_fraction", validation_fraction),
+                           ("calibration_fraction", calibration_fraction)):
+        if fraction is not None and not 0 < fraction < 1:
+            raise ValueError(f"{name} must be between 0 and 1")
+
     ds = get_dataset(cfg.dataset, data_dir)
     df = mark_zero_as_missing(ds.df, ds.zero_as_missing)
     train_df, test_df = stratified_split(df, ds.target,
                                          test_size=cfg.test_size,
                                          random_state=cfg.random_state)
+
+    val_df = calibration_df = None
+    if validation_fraction is not None:
+        validation_seed = (cfg.random_state if validation_random_state is None
+                           else int(validation_random_state))
+        fitval_idx, val_idx = validation_indices(
+            train_df[ds.target], fraction=validation_fraction,
+            random_state=validation_seed,
+        )
+        fitval_df = train_df.iloc[fitval_idx].reset_index(drop=True)
+        val_df = train_df.iloc[val_idx].reset_index(drop=True)
+        if calibration_fraction is not None:
+            fit_idx, calibration_idx = validation_indices(
+                fitval_df[ds.target], fraction=calibration_fraction,
+                random_state=validation_seed + 1,
+            )
+            calibration_df = fitval_df.iloc[calibration_idx].reset_index(drop=True)
+            train_df = fitval_df.iloc[fit_idx].reset_index(drop=True)
+        else:
+            train_df = fitval_df
+
     y_train = train_df[ds.target].reset_index(drop=True)
     y_test = test_df[ds.target].reset_index(drop=True)
     X_train = train_df[ds.feature_columns].reset_index(drop=True)
     X_test = test_df[ds.feature_columns].reset_index(drop=True)
+    y_val = val_df[ds.target].reset_index(drop=True) if val_df is not None else None
+    X_val = (val_df[ds.feature_columns].reset_index(drop=True)
+             if val_df is not None else None)
+    y_calibration = (calibration_df[ds.target].reset_index(drop=True)
+                     if calibration_df is not None else None)
+    X_calibration = (calibration_df[ds.feature_columns].reset_index(drop=True)
+                     if calibration_df is not None else None)
 
-    imputer = MedianImputer().fit(X_train)
+    numeric_columns = [
+        c for c in X_train.columns
+        if c not in ds.categorical_columns and pd.api.types.is_numeric_dtype(X_train[c])
+    ]
+    imputer = MedianImputer(columns=numeric_columns).fit(X_train)
     X_train_imp = imputer.transform(X_train)
     X_test_imp = imputer.transform(X_test)
+    X_val_imp = imputer.transform(X_val) if X_val is not None else None
+    X_calibration_imp = (imputer.transform(X_calibration)
+                         if X_calibration is not None else None)
 
     binarizer = make_binarizer(cfg.binarization, n_bins=cfg.n_bins,
-                               random_state=cfg.random_state)
+                               random_state=cfg.random_state,
+                               cat_cols=ds.categorical_columns)
     X_train_bin = binarizer.fit_transform(X_train_imp, y_train)
     X_test_bin = binarizer.transform(X_test_imp)
+    X_val_bin = binarizer.transform(X_val_imp) if X_val_imp is not None else None
+    X_calibration_bin = (binarizer.transform(X_calibration_imp)
+                         if X_calibration_imp is not None else None)
 
     return PreparedData(
         ds=ds, X_train=X_train_imp, X_test=X_test_imp,
         y_train=y_train, y_test=y_test,
         X_train_bin=X_train_bin, X_test_bin=X_test_bin,
+        X_val=X_val_imp, y_val=y_val, X_val_bin=X_val_bin,
+        X_calibration=X_calibration_imp, y_calibration=y_calibration,
+        X_calibration_bin=X_calibration_bin,
         binarizer_spec=binarizer.spec.describe(),
         n_attributes=X_train_bin.shape[1],
         binarizer=binarizer,
@@ -166,25 +233,35 @@ def run_pipeline(cfg: NFCAConfig, data_dir: str = "data/raw",
     n_params_before = net.n_parameters
 
     if cfg.tune_threshold:
-        # protocol: the threshold is tuned on a held-out validation split of
-        # the train data (probe fitted on the fit-part only), then reused on
-        # the final model refitted on the full train split
-        fit_idx, val_idx = validation_indices(data.y_train, fraction=0.25,
-                                              random_state=cfg.random_state)
+        calibration = prepare_data(cfg, data_dir, validation_fraction=0.25)
+        if calibration.X_val_bin is None or calibration.y_val is None:
+            raise RuntimeError("Threshold calibration requires a held-out validation split")
+        calibration_lattice = compute_disjunctive_lattice(
+            calibration.X_train_bin, calibration.y_train,
+            algorithm=cfg.lattice_algo, max_intent_size=cfg.max_intent_size,
+            min_extent_size=cfg.min_extent_size,
+        )
+        if cfg.use_stability or cfg.selection_metric == "stability":
+            annotate_stability(calibration_lattice, calibration.X_train_bin.values)
+        calibration_selected = select_top_concepts(
+            calibration_lattice, metric=cfg.selection_metric, top_n=cfg.top_n,
+            alpha=cfg.alpha, min_support=cfg.min_support,
+            min_purity=cfg.min_purity, max_intent_size=None,
+            strategy=cfg.selection_strategy,
+        )
         probe = build_network(
-            lattice, selected, data.y_train,
+            calibration_lattice, calibration_selected, calibration.y_train,
             nonlinearity=cfg.nonlinearity, init_scheme=cfg.init_scheme,
-            attention_head=cfg.gated_head, attributes=data.X_train_bin.columns,
+            attention_head=cfg.gated_head,
+            attributes=calibration.X_train_bin.columns,
             seed=cfg.random_state,
         )
-        probe.fit(data.X_train_bin.iloc[fit_idx].reset_index(drop=True),
-                  data.y_train.iloc[fit_idx].reset_index(drop=True),
+        probe.fit(calibration.X_train_bin, calibration.y_train,
                   n_epochs=cfg.n_epochs, lr=cfg.lr,
                   weight_decay=cfg.weight_decay, seed=cfg.random_state,
                   class_weight=cfg.class_weight)
         net.decision_threshold_ = probe.tune_threshold(
-            data.X_train_bin.iloc[val_idx].reset_index(drop=True),
-            data.y_train.iloc[val_idx].reset_index(drop=True))
+            calibration.X_val_bin, calibration.y_val)
 
     history = net.fit(data.X_train_bin, data.y_train,
                       n_epochs=cfg.n_epochs, lr=cfg.lr,
@@ -384,9 +461,14 @@ def sweep_initialization(cfg: NFCAConfig, data_dir: str = "data/raw") -> pd.Data
 
 def sweep_n_concepts(cfg: NFCAConfig, data_dir: str = "data/raw",
                      n_grid: Sequence[int] = (4, 10, 20, 30)) -> pd.DataFrame:
-    """Effect of the concept budget N on quality + interpretability proxies
-    (README 'Excellent solution' + 'Interpretability Analysis' item 4)."""
-    data = prepare_data(cfg, data_dir)
+    """Compare concept budgets on validation data without inspecting the test.
+
+    Includes quality and interpretability proxies from the README's
+    ``Interpretability Analysis`` section.
+    """
+    data = prepare_data(cfg, data_dir, validation_fraction=0.25)
+    if data.X_val_bin is None or data.y_val is None:
+        raise RuntimeError("Concept-budget comparison requires validation data")
     lattice = compute_disjunctive_lattice(
         data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
         max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
@@ -399,7 +481,7 @@ def sweep_n_concepts(cfg: NFCAConfig, data_dir: str = "data/raw",
                             attention_head=cfg.gated_head, attributes=data.X_train_bin.columns)
         net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr,
                 seed=cfg.random_state)
-        m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
+        m = net.evaluate(data.X_val_bin, data.y_val)
         cov = coverage_report(lattice, selected)
         proxies = interpretability_proxies(lattice, selected)
         rows.append({
@@ -408,9 +490,9 @@ def sweep_n_concepts(cfg: NFCAConfig, data_dir: str = "data/raw",
             "frac_clean_concepts": proxies["frac_clean"],
             "avg_pairwise_jaccard": proxies["avg_pairwise_jaccard"],
             "n_attributes_used": proxies["n_attributes_used"],
-            **{k: v for k, v in m.items() if k != "confusion_matrix"},
+            "val_f1": m["f1"], "val_accuracy": m["accuracy"],
         })
-        print(f"[N] N={n:2d} F1={m['f1']:.3f} cov={cov['coverage']:.2f} "
+        print(f"[N] N={n:2d} val F1={m['f1']:.3f} cov={cov['coverage']:.2f} "
               f"clean={proxies['frac_clean']:.2f}")
     return pd.DataFrame(rows)
 
@@ -423,19 +505,20 @@ def choose_n_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
     on validation; monitor the validation curve).
 
     For every N the network is fitted on the fit-part only and scored on the
-    validation part; the best N is then refitted on the full train split and
-    evaluated once on the test set.
+    validation part.  This diagnostic does not touch the test split; the
+    final refit and test evaluation are handled by
+    :func:`select_best_on_validation` after configuration selection.
     """
-    data = prepare_data(cfg, data_dir)
-    fit_idx, val_idx = validation_indices(data.y_train, fraction=val_fraction,
-                                          random_state=cfg.random_state)
+    validation_data = prepare_data(
+        cfg, data_dir, validation_fraction=val_fraction,
+    )
+    if validation_data.X_val_bin is None or validation_data.y_val is None:
+        raise RuntimeError("N selection requires a held-out validation split")
     lattice = compute_disjunctive_lattice(
-        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
+        validation_data.X_train_bin, validation_data.y_train, algorithm=cfg.lattice_algo,
         max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
-    X_fit = data.X_train_bin.iloc[fit_idx].reset_index(drop=True)
-    y_fit = data.y_train.iloc[fit_idx].reset_index(drop=True)
-    X_val = data.X_train_bin.iloc[val_idx].reset_index(drop=True)
-    y_val = data.y_train.iloc[val_idx].reset_index(drop=True)
+    X_fit, y_fit = validation_data.X_train_bin, validation_data.y_train
+    X_val, y_val = validation_data.X_val_bin, validation_data.y_val
 
     rows = []
     for n in n_grid:
@@ -443,7 +526,7 @@ def choose_n_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
                                        top_n=n, alpha=cfg.alpha)
         net = build_network(lattice, selected, y_fit, nonlinearity=cfg.nonlinearity,
                             init_scheme=cfg.init_scheme, attention_head=cfg.gated_head,
-                            attributes=data.X_train_bin.columns, seed=cfg.random_state)
+                            attributes=X_fit.columns, seed=cfg.random_state)
         net.fit(X_fit, y_fit, n_epochs=cfg.n_epochs, lr=cfg.lr, seed=cfg.random_state)
         m_val = net.evaluate(X_val, y_val)
         cov = coverage_report(lattice, selected)
@@ -453,20 +536,14 @@ def choose_n_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
         print(f"[val-N] N={len(selected):2d} val F1={m_val['f1']:.3f} cov={cov['coverage']:.2f}")
     curve = pd.DataFrame(rows)
     best_n = int(curve.loc[curve["val_f1"].idxmax(), "N"])
-
-    selected = select_top_concepts(lattice, metric=cfg.selection_metric,
-                                   top_n=best_n, alpha=cfg.alpha)
-    net = build_network(lattice, selected, data.y_train, nonlinearity=cfg.nonlinearity,
-                        init_scheme=cfg.init_scheme, attention_head=cfg.gated_head,
-                        attributes=data.X_train_bin.columns, seed=cfg.random_state)
-    net.fit(data.X_train_bin, data.y_train, n_epochs=cfg.n_epochs, lr=cfg.lr,
-            seed=cfg.random_state)
-    m_test = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
-    print(f"[val-N] chosen N={best_n} -> test F1={m_test['f1']:.3f}")
-    return {"curve": curve, "best_n": best_n, "lattice": lattice, "selected": selected,
-            "network": net, "test_metrics": m_test,
-            "row": {"model": f"NeuralFCA(val-chosen N={best_n})",
-                    **{k: v for k, v in m_test.items() if k != "confusion_matrix"}}}
+    best = curve.loc[curve["val_f1"].idxmax()]
+    print(f"[val-N] validation-selected N={best_n} (F1={best['val_f1']:.3f})")
+    return {"curve": curve, "best_n": best_n,
+            "row": {"model": f"NeuralFCA(validation-selected N={best_n})",
+                    "val_f1": float(best["val_f1"]),
+                    "val_accuracy": float(best["val_accuracy"]),
+                    "coverage_train": float(best["coverage_train"]),
+                    "params": int(best["params"])} }
 
 
 def stability_across_splits(cfg: NFCAConfig, data_dir: str = "data/raw",
@@ -480,7 +557,8 @@ def stability_across_splits(cfg: NFCAConfig, data_dir: str = "data/raw",
         c = replace(cfg, random_state=seed)
         data = prepare_data(c, data_dir)
         base = run_baselines(data.X_train, data.y_train,
-                             data.X_test, data.y_test, random_state=seed)["table"]
+                             data.X_test, data.y_test, random_state=seed,
+                             categorical_columns=data.ds.categorical_columns)["table"]
         base.insert(0, "seed", seed)
         frames.append(base)
 
@@ -537,32 +615,21 @@ def run_secondary_dataset(cfg: NFCAConfig, data_dir: str = "data/raw",
                           n_bins: int = 2) -> Dict:
     """Condensed run on the second dataset: baselines + Neural FCA.
 
-    Breast Cancer has 30 numeric features; 2 percentile bins per feature keep
-    |M| = 60 with clean 'feature > t' style attributes and a tractable
-    k-level diagram.
+    The dataset may be numeric-only (Breast Cancer) or mixed-type (Titanic).
+    Baselines and Neural FCA use the same fixed split; Neural FCA delegates to
+    ``run_pipeline`` so validation-based threshold calibration is isolated.
     """
     c = replace(cfg, dataset=dataset, n_bins=n_bins)
-    data = prepare_data(c, data_dir)
+    out = run_pipeline(c, data_dir)
+    data = out["data"]
     base = run_baselines(data.X_train, data.y_train, data.X_test, data.y_test,
-                         random_state=c.random_state)["table"]
-
-    lattice = compute_disjunctive_lattice(
-        data.X_train_bin, data.y_train, algorithm=c.lattice_algo,
-        max_intent_size=c.max_intent_size, min_extent_size=c.min_extent_size)
-    selected = select_top_concepts(lattice, metric=c.selection_metric,
-                                   top_n=c.top_n, alpha=c.alpha)
-    net = build_network(lattice, selected, data.y_train,
-                        nonlinearity=c.nonlinearity, init_scheme=c.init_scheme,
-                        attention_head=c.gated_head, attributes=data.X_train_bin.columns)
-    net.fit(data.X_train_bin, data.y_train, n_epochs=c.n_epochs, lr=c.lr,
-            seed=c.random_state)
-    m = evaluate_nfca_on_bins(net, data.X_test_bin, data.y_test)
-    cov = coverage_report(lattice, selected)
+                         random_state=c.random_state,
+                         categorical_columns=data.ds.categorical_columns)["table"]
+    m = out["metrics"]
     nfca_row = {"model": "NeuralFCA", **{k: v for k, v in m.items() if k != "confusion_matrix"}}
     table = pd.concat([base, pd.DataFrame([nfca_row])], ignore_index=True)
-    print(f"[dataset2] {dataset} F1={m['f1']:.3f}")
-    return {"table": table, "config": c, "data": data, "lattice": lattice,
-            "selected": selected, "network": net, "metrics": m, "coverage": cov}
+    print(f"[dataset] {dataset} F1={m['f1']:.3f}")
+    return {**out, "table": table}
 
 
 # --------------------------------------------------------------------------- #
@@ -693,79 +760,147 @@ def fit_ensemble(cfg: NFCAConfig, data_dir: str = "data/raw",
 
 def select_best_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
                               val_fraction: float = 0.25,
+                              validation_repeats: int = 3,
+                              evaluate_final_test: bool = False,
                               candidates: Optional[Sequence[Tuple[str, dict]]] = None) -> Dict:
     """Protocol-clean model selection (README: 'choose N on validation',
     generalized to the whole configuration): every candidate is fitted on the
     fit-part of a stratified train split and scored on the validation part;
-    the validation winner is refitted on the full train split and evaluated
-    on the test set exactly once.  Threshold-tuning candidates tune their
-    threshold on the validation split.  The levers are isolated from the
-    adopted default by disabling its threshold tuning in the base candidates;
-    explicitly-tuned candidates re-enable it."""
+    the validation winner is refitted on the full train split.  The test set
+    remains untouched unless ``evaluate_final_test=True`` is requested.
+    Preprocessing, lattice construction, and
+    concept selection use only the fit partition. Threshold-tuning candidates
+    calibrate on a separate inner calibration partition, not the validation
+    partition used to compare candidates."""
+    if validation_repeats < 1:
+        raise ValueError("validation_repeats must be at least one")
     cfg = replace(cfg, tune_threshold=False)
     if candidates is None:
-        candidates = list(IMPROVEMENT_VARIANTS) + [
+        candidates = [
+            ("default (F1, N=30)", {}),
             ("default + balanced class loss", {"class_weight": "balanced"}),
             ("default + tuned threshold", {"tune_threshold": True}),
-            ("f1_any + balanced loss + threshold", {"selection_metric": "f1_any",
-                                                    "class_weight": "balanced",
+            ("default + tuned threshold + N=4", {"top_n": 4,
+                                                   "tune_threshold": True}),
+            ("default + tuned threshold + N=10", {"top_n": 10,
                                                     "tune_threshold": True}),
-            ("weighted_any@0.50 + both levers", {"selection_metric": "weighted_any@0.50",
-                                                 "class_weight": "balanced",
-                                                 "tune_threshold": True}),
+            ("default + tuned threshold + N=20", {"top_n": 20,
+                                                    "tune_threshold": True}),
+            ("purity_any + tuned threshold", {"selection_metric": "purity_any",
+                                                "tune_threshold": True}),
+            ("f1_any + tuned threshold", {"selection_metric": "f1_any",
+                                            "tune_threshold": True}),
         ]
-    data = prepare_data(cfg, data_dir)
-    fit_idx, val_idx = validation_indices(data.y_train, fraction=val_fraction,
-                                          random_state=cfg.random_state)
-    X_fit = data.X_train_bin.iloc[fit_idx].reset_index(drop=True)
-    y_fit = data.y_train.iloc[fit_idx].reset_index(drop=True)
-    X_val = data.X_train_bin.iloc[val_idx].reset_index(drop=True)
-    y_val = data.y_train.iloc[val_idx].reset_index(drop=True)
-    lattice = compute_disjunctive_lattice(
-        data.X_train_bin, data.y_train, algorithm=cfg.lattice_algo,
-        max_intent_size=cfg.max_intent_size, min_extent_size=cfg.min_extent_size)
+    split_results: Dict[str, List[Dict]] = {label: [] for label, _ in candidates}
+    for repeat in range(validation_repeats):
+        validation_data = prepare_data(
+            cfg, data_dir, validation_fraction=val_fraction,
+            calibration_fraction=0.2,
+            validation_random_state=cfg.random_state + 17 * repeat,
+        )
+        if (validation_data.X_val_bin is None or validation_data.y_val is None
+                or validation_data.X_calibration_bin is None
+                or validation_data.y_calibration is None):
+            raise RuntimeError(
+                "Model selection requires separate fit, calibration, and validation sets"
+            )
+        X_fit, y_fit = validation_data.X_train_bin, validation_data.y_train
+        X_calibration = validation_data.X_calibration_bin
+        y_calibration = validation_data.y_calibration
+        X_val, y_val = validation_data.X_val_bin, validation_data.y_val
+        lattice = compute_disjunctive_lattice(
+            X_fit, y_fit, algorithm=cfg.lattice_algo,
+            max_intent_size=cfg.max_intent_size,
+            min_extent_size=cfg.min_extent_size)
+        if (cfg.use_stability
+                or any(over.get("selection_metric", cfg.selection_metric) == "stability"
+                       for _, over in candidates)):
+            annotate_stability(lattice, X_fit.values)
+
+        for label, over in candidates:
+            c = replace(cfg, **over)
+            selected = select_top_concepts(
+                lattice, metric=c.selection_metric, top_n=c.top_n, alpha=c.alpha,
+                min_support=c.min_support, min_purity=c.min_purity,
+                strategy=c.selection_strategy)
+            net = build_network(
+                lattice, selected, y_fit, nonlinearity=c.nonlinearity,
+                init_scheme=c.init_scheme, attention_head=c.gated_head,
+                attributes=X_fit.columns, seed=c.random_state + repeat)
+            net.fit(X_fit, y_fit, n_epochs=c.n_epochs, lr=c.lr,
+                    seed=c.random_state + repeat, class_weight=c.class_weight)
+            if c.tune_threshold:
+                net.decision_threshold_ = net.tune_threshold(
+                    X_calibration, y_calibration)
+            val_metrics = net.evaluate(X_val, y_val)
+            split_results[label].append({
+                "N": len(selected), "val_f1": val_metrics["f1"],
+                "val_accuracy": val_metrics["accuracy"],
+                "decision_threshold": net.decision_threshold_,
+                "params": net.n_parameters,
+            })
 
     rows, probes = [], {}
     for label, over in candidates:
-        c = replace(cfg, **over)
-        selected = select_top_concepts(lattice, metric=c.selection_metric,
-                                       top_n=c.top_n, alpha=c.alpha,
-                                       strategy=c.selection_strategy)
-        net = build_network(lattice, selected, y_fit, nonlinearity=c.nonlinearity,
-                            init_scheme=c.init_scheme, attention_head=c.gated_head,
-                            attributes=data.X_train_bin.columns, seed=c.random_state)
-        net.fit(X_fit, y_fit, n_epochs=c.n_epochs, lr=c.lr, seed=c.random_state,
-                class_weight=c.class_weight)
-        if c.tune_threshold:
-            net.decision_threshold_ = net.tune_threshold(X_val, y_val)
-        val_f1 = net.evaluate(X_val, y_val)["f1"]
-        rows.append({"variant": label, "val_f1": val_f1, "params": net.n_parameters})
-        probes[label] = (c, net)
-        print(f"[val-select] {label:42s} val F1={val_f1:.3f}")
-
-    table = pd.DataFrame(rows).sort_values("val_f1", ascending=False).reset_index(drop=True)
+        values = split_results[label]
+        rows.append({
+            "variant": label,
+            "N": int(round(np.mean([v["N"] for v in values]))),
+            "val_f1": float(np.mean([v["val_f1"] for v in values])),
+            "val_f1_std": float(np.std([v["val_f1"] for v in values], ddof=0)),
+            "val_accuracy": float(np.mean([v["val_accuracy"] for v in values])),
+            "decision_threshold": (float(np.median([
+                v["decision_threshold"] for v in values
+                if v["decision_threshold"] is not None]))
+                if any(v["decision_threshold"] is not None for v in values) else np.nan),
+            "params": int(round(np.mean([v["params"] for v in values]))),
+        })
+        probes[label] = replace(cfg, **over)
+    table = pd.DataFrame(rows).sort_values(
+        ["val_f1", "val_f1_std"], ascending=[False, True]).reset_index(drop=True)
     best_label = str(table.loc[0, "variant"])
-    best_cfg, best_probe = probes[best_label]
+    best_cfg = probes[best_label]
 
-    selected = select_top_concepts(lattice, metric=best_cfg.selection_metric,
+    data = prepare_data(cfg, data_dir)
+    final_lattice = compute_disjunctive_lattice(
+        data.X_train_bin, data.y_train, algorithm=best_cfg.lattice_algo,
+        max_intent_size=best_cfg.max_intent_size,
+        min_extent_size=best_cfg.min_extent_size,
+    )
+    if best_cfg.use_stability or best_cfg.selection_metric == "stability":
+        annotate_stability(final_lattice, data.X_train_bin.values)
+    selected = select_top_concepts(final_lattice, metric=best_cfg.selection_metric,
                                    top_n=best_cfg.top_n, alpha=best_cfg.alpha,
+                                   min_support=best_cfg.min_support,
+                                   min_purity=best_cfg.min_purity,
                                    strategy=best_cfg.selection_strategy)
-    final = build_network(lattice, selected, data.y_train,
+    final = build_network(final_lattice, selected, data.y_train,
                           nonlinearity=best_cfg.nonlinearity,
                           init_scheme=best_cfg.init_scheme,
                           attention_head=best_cfg.gated_head,
                           attributes=data.X_train_bin.columns,
                           seed=best_cfg.random_state)
-    final.fit(data.X_train_bin, data.y_train, n_epochs=best_cfg.n_epochs,
-              lr=best_cfg.lr, seed=best_cfg.random_state,
-              class_weight=best_cfg.class_weight)
+    history = final.fit(data.X_train_bin, data.y_train, n_epochs=best_cfg.n_epochs,
+                        lr=best_cfg.lr, seed=best_cfg.random_state,
+                        class_weight=best_cfg.class_weight)
     if best_cfg.tune_threshold:
-        final.decision_threshold_ = best_probe.decision_threshold_
-    m = evaluate_nfca_on_bins(final, data.X_test_bin, data.y_test)
-    final_row = {"variant": f"VALIDATION-CHOSEN: {best_label}",
-                 **{k: v for k, v in m.items() if k != "confusion_matrix"},
+        threshold = table.loc[table["variant"] == best_label,
+                              "decision_threshold"].iloc[0]
+        final.decision_threshold_ = float(threshold)
+    m = (evaluate_nfca_on_bins(final, data.X_test_bin, data.y_test)
+         if evaluate_final_test else None)
+    final_row = {"model": f"NeuralFCA (validation-selected: {best_label})",
+                 "variant": f"VALIDATION-CHOSEN: {best_label}",
+                 "val_f1_mean": float(table.loc[table["variant"] == best_label,
+                                                  "val_f1"].iloc[0]),
                  "decision_threshold": final.decision_threshold_,
                  "params": final.n_parameters}
-    print(f"[val-select] chosen: {best_label} -> test F1={m['f1']:.3f}")
+    if m is not None:
+        final_row.update({k: v for k, v in m.items() if k != "confusion_matrix"})
+        print(f"[val-select] chosen: {best_label} -> test F1={m['f1']:.3f}")
+    else:
+        print(f"[val-select] chosen on validation: {best_label}; test untouched")
     return {"table": table, "best_tag": best_label, "final_row": final_row,
-            "network": final, "config": best_cfg}
+            "network": final, "lattice": final_lattice, "selected": selected,
+            "data": data, "config": best_cfg, "metrics": m, "history": history,
+            "coverage": coverage_report(final_lattice, selected)}

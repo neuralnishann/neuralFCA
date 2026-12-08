@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -97,14 +98,30 @@ class ConceptSpec:
 
 
 def build_concept_specs(lattice: DisjunctiveLattice, selected: Sequence[int]) -> List[ConceptSpec]:
-    """Order the selected concepts into layers that follow the covering
-    relation and attach their class purities."""
+    """Order selected concepts by the Hasse diagram of their induced subposet.
+
+    Selected concepts can be separated by more than one attribute, and closed
+    intermediate intents may be absent from the selected set.  Compute covers
+    by intent inclusion over the selected concepts instead of assuming a cover
+    always removes one attribute.
+    """
     cons = sorted((lattice[i] for i in selected), key=lambda c: (c.intent_size, sorted(c.intent)))
     pos_of = {c.intent: p for p, c in enumerate(cons)}
     level: List[int] = []
     covering: List[Tuple[int, ...]] = []
     for c in cons:       # ascending intent size -> sub-concepts come first
-        subs = tuple(pos_of[c.intent - {a}] for a in sorted(c.intent) if (c.intent - {a}) in pos_of)
+        proper_selected_subsets = []
+        attributes = sorted(c.intent)
+        for size in range(len(attributes)):
+            for subset in combinations(attributes, size):
+                intent = frozenset(subset)
+                if intent in pos_of:
+                    proper_selected_subsets.append((pos_of[intent], intent))
+        subs = tuple(
+            p for p, sub_intent in proper_selected_subsets
+            if not any(sub_intent < middle < c.intent
+                       for _, middle in proper_selected_subsets)
+        )
         covering.append(subs)
         level.append(1 + max((level[s] for s in subs), default=0))
     order = sorted(range(len(cons)), key=lambda p: (level[p], sorted(cons[p].intent)))

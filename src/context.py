@@ -214,15 +214,31 @@ class DisjunctiveLattice:
         return {int(v): int(n) for v, n in zip(values, counts)}
 
     def covering_pairs(self) -> List[Tuple[int, int]]:
-        """Covering pairs ``(sub, super)``: ``B`` covered by ``B + {m}``."""
+        """Hasse edges ``(sub, super)`` in the closed-intent order.
+
+        A cover in a closure system can differ by more than one attribute:
+        intermediate subsets need not themselves be closed.  Enumerate the
+        closed subsets of each intent and keep only its maximal proper closed
+        subsets, rather than assuming every cover adds one attribute.
+        """
         if self._covering is None:
             pairs: List[Tuple[int, int]] = []
-            for i, c in enumerate(self.concepts):
-                for a in self.attribute_names:
-                    if a not in c.intent:
-                        j = self.intent_index.get(c.intent | {a})
-                        if j is not None:
-                            pairs.append((i, j))
+            for j, super_concept in enumerate(self.concepts):
+                closed_subsets = []
+                attributes = sorted(super_concept.intent)
+                for size in range(len(attributes)):
+                    for subset in combinations(attributes, size):
+                        intent = frozenset(subset)
+                        i = self.intent_index.get(intent)
+                        if i is not None:
+                            closed_subsets.append((i, intent))
+                for i, sub_intent in closed_subsets:
+                    has_intermediate = any(
+                        sub_intent < middle_intent < super_concept.intent
+                        for _, middle_intent in closed_subsets
+                    )
+                    if not has_intermediate:
+                        pairs.append((i, j))
             self._covering = pairs
         return self._covering
 
@@ -502,15 +518,16 @@ def benchmark_lattice_algorithms(
         for algo in ("Sofia", "CbO"):
             row[f"{algo.lower()}_n_concepts_full"] = np.nan
             row[f"{algo.lower()}_time_s"] = np.nan
-            row[f"{algo.lower()}_timed_out"] = False
+            row[f"{algo.lower()}_attempted"] = s in fcapy_sizes
+            row[f"{algo.lower()}_timed_out"] = None
             row[f"{algo.lower()}_covers_all_k"] = False
             if s not in fcapy_sizes:
                 continue
             t = time.perf_counter()
             found, timed_out = _call_with_timeout(
                 lambda a=algo: fcapy_monotone_intents(Xs, a), timeout_s)
+            row[f"{algo.lower()}_timed_out"] = bool(timed_out)
             if timed_out or found is None:
-                row[f"{algo.lower()}_timed_out"] = True
                 continue
             row[f"{algo.lower()}_time_s"] = time.perf_counter() - t
             found = set(found)  # type: ignore[arg-type]

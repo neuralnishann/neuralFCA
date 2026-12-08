@@ -68,6 +68,13 @@ class BinarizationSpec:
                 "strategy": self.strategy if kind == "numeric" else ("one-hot" if kind == "categorical" else "unchanged"),
                 "n_attributes": (attributes_per_feature or {}).get(feat, np.nan),
                 "n_missing_train": self.n_missing.get(feat, 0),
+                "rare_category_threshold": (self.min_category_freq
+                                             if kind == "categorical" else np.nan),
+                "missing_policy": (
+                    "numeric median" if kind == "numeric" else
+                    ("category if frequent enough, otherwise other"
+                     if kind == "categorical" else "binary zero")
+                ),
                 "parameters": how,
             })
         return pd.DataFrame(rows)

@@ -14,18 +14,23 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.data import make_tabular_views, stratified_split  # noqa: E402
+from src.baselines import run_baselines  # noqa: E402
+from src.data import (Dataset, make_tabular_views, stratified_split,
+                      validation_indices)  # noqa: E402
 from src.context import compute_disjunctive_lattice  # noqa: E402
 from src.network_builder import build_network  # noqa: E402
 from src.concept_selection import select_top_concepts  # noqa: E402
 from src.evaluation import compute_metrics  # noqa: E402
 from src.scaling import make_binarizer  # noqa: E402
+from src.train_eval import (NFCAConfig, choose_n_on_validation, prepare_data,
+                            run_pipeline, select_best_on_validation)  # noqa: E402
 
 
 def test_binarizer_routes_feature_types():
@@ -92,6 +97,94 @@ def test_make_tabular_views_aligns_levels():
     assert float(te_view.loc[1, "cat=a"]) == 0.0                      # unseen -> no level fires
 
 
+def test_mixed_type_pipeline_preprocessing_isolated_from_validation():
+    """Mixed-type columns work end-to-end, with all learned transforms fit on
+    the fit partition rather than validation/calibration/test rows."""
+    n = 120
+    frame = pd.DataFrame({
+        "signal": np.linspace(1.0, 120.0, n),
+        "category": np.tile(["north", "south", "west"], n // 3),
+        "class_code": np.tile([1, 2, 3], n // 3),
+        "target": np.tile([0, 1], n // 2),
+    })
+    frame.loc[5, "signal"] = np.nan
+    frame.loc[8, "category"] = None
+    frame.loc[::7, "class_code"] = np.nan
+    dataset = Dataset(
+        name="synthetic",
+        display_name="Synthetic mixed data",
+        df=frame,
+        target="target",
+        positive_label=1,
+        negative_label=0,
+        positive_name="positive",
+        negative_name="negative",
+        categorical_columns=["category", "class_code"],
+    )
+    cfg = NFCAConfig(dataset="synthetic", n_bins=2, random_state=13)
+
+    with patch("src.train_eval.get_dataset", return_value=dataset):
+        data = prepare_data(
+            cfg, validation_fraction=0.25, calibration_fraction=0.2,
+        )
+
+    assert data.X_val is not None and data.y_val is not None and data.X_val_bin is not None
+    assert (data.X_calibration is not None and data.y_calibration is not None
+            and data.X_calibration_bin is not None)
+    assert len(data.X_train) + len(data.X_calibration) + len(data.X_val) == 90
+    assert data.binarizer is not None
+    assert data.binarizer.kinds_ == {
+        "signal": "numeric", "category": "categorical", "class_code": "categorical",
+    }
+    assert data.X_train["class_code"].isna().any()
+    assert not data.X_train_bin.isna().any().any()
+    assert not data.X_val_bin.isna().any().any()
+    assert "class_code=1.0" in data.X_train_bin.columns
+    assert "class_code=missing" in data.X_train_bin.columns
+
+    outer_train, _ = stratified_split(frame, "target", test_size=0.25, random_state=13)
+    fitval_idx, _ = validation_indices(
+        outer_train["target"], fraction=0.25, random_state=13,
+    )
+    fitval = outer_train.iloc[fitval_idx].reset_index(drop=True)
+    fit_idx, _ = validation_indices(
+        fitval["target"], fraction=0.2, random_state=14,
+    )
+    fit = fitval.iloc[fit_idx]
+    median = fit["signal"].median()
+    expected_cut = np.quantile(fit["signal"].fillna(median), 0.5)
+    assert np.isclose(data.binarizer.cuts_["signal"][0], expected_cut)
+
+    baselines = run_baselines(
+        data.X_train, data.y_train, data.X_test, data.y_test,
+        random_state=13, categorical_columns=dataset.categorical_columns,
+    )["table"]
+    assert len(baselines) >= 6
+
+    quick_cfg = NFCAConfig(
+        dataset="synthetic", n_bins=2, max_intent_size=2, min_extent_size=1,
+        top_n=5, n_epochs=3, random_state=13,
+    )
+    with patch("src.train_eval.get_dataset", return_value=dataset):
+        result = run_pipeline(quick_cfg)
+    assert result["network"].decision_threshold_ is not None
+    assert result["network"].n_concepts <= 5
+
+    with patch("src.train_eval.get_dataset", return_value=dataset):
+        n_result = choose_n_on_validation(
+            quick_cfg, n_grid=(4,), val_fraction=0.25,
+        )
+    assert n_result["best_n"] == 4
+
+    with patch("src.train_eval.get_dataset", return_value=dataset):
+        selection_result = select_best_on_validation(
+            quick_cfg, val_fraction=0.25,
+            candidates=[("threshold", {"tune_threshold": True})],
+        )
+    assert selection_result["best_tag"] == "threshold"
+    assert selection_result["network"].decision_threshold_ is not None
+
+
 def test_direct_lattice_matches_bruteforce_closure():
     """The direct k-level enumerator must return exactly the closed intents of
     size <= k, checked against the closure rule on a random context:
@@ -116,6 +209,38 @@ def test_direct_lattice_matches_bruteforce_closure():
     lat = compute_disjunctive_lattice(X, y, max_intent_size=3, min_extent_size=1)
     direct = {frozenset(X.columns.get_loc(a) for a in c.intent) for c in lat}
     assert direct == brute, (sorted(map(sorted, direct - brute)), sorted(map(sorted, brute - direct)))
+
+
+def test_covering_relations_include_non_single_attribute_steps():
+    """Hasse edges can skip an attribute when intermediate subsets are not closed."""
+    rng = np.random.default_rng(26)
+    X = pd.DataFrame(rng.random((24, 5)) < 0.42,
+                     columns=[f"m{i}" for i in range(5)]).astype(bool)
+    y = pd.Series(np.arange(len(X)) % 2)
+    lattice = compute_disjunctive_lattice(
+        X, y, max_intent_size=3, min_extent_size=1,
+    )
+    intents = {i: concept.intent for i, concept in enumerate(lattice.concepts)}
+    expected = {
+        (sub, sup)
+        for sub, sub_intent in intents.items()
+        for sup, super_intent in intents.items()
+        if sub_intent < super_intent
+        and not any(sub_intent < middle < super_intent for middle in intents.values())
+    }
+
+    assert set(lattice.covering_pairs()) == expected
+    assert any(len(intents[sup] - intents[sub]) > 1 for sub, sup in expected)
+
+    network = build_network(
+        lattice, list(range(len(lattice))), y, nonlinearity="sigmoid",
+        init_scheme="condprob", attention_head=False, attributes=X.columns,
+    )
+    flat_by_concept = {spec.concept_index: spec.flat_index for spec in network.specs}
+    expected_network_edges = {
+        (flat_by_concept[sub], flat_by_concept[sup]) for sub, sup in expected
+    }
+    assert set(network.sub_poset()) == expected_network_edges
 
 
 def test_condprob_initialization_matches_readme_formulas():
