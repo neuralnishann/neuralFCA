@@ -30,7 +30,8 @@ from src.concept_selection import select_top_concepts  # noqa: E402
 from src.evaluation import compute_metrics  # noqa: E402
 from src.scaling import make_binarizer  # noqa: E402
 from src.train_eval import (NFCAConfig, choose_n_on_validation, prepare_data,
-                            run_pipeline, select_best_on_validation)  # noqa: E402
+                            nested_cross_validate, run_pipeline,
+                            select_best_on_validation)  # noqa: E402
 
 
 def test_binarizer_routes_feature_types():
@@ -296,6 +297,44 @@ def test_metrics_are_the_readme_ones():
     assert np.isclose(m["recall"], 1.0)           # FN=0
     assert np.isclose(m["f1"], 2 * (2 / 3) / (2 / 3 + 1))
     assert m["confusion_matrix"] == [[1, 1], [0, 2]]
+
+
+def test_nested_cv_keeps_outer_folds_for_evaluation():
+    """Nested selection returns one outer-test score per model and fold."""
+    rng = np.random.default_rng(23)
+    n = 120
+    target = np.tile([0, 1], n // 2)
+    frame = pd.DataFrame({
+        "signal": target + rng.normal(0, 0.4, n),
+        "noise": rng.normal(0, 1, n),
+        "target": target,
+    })
+    dataset = Dataset(
+        name="synthetic", display_name="Synthetic", df=frame,
+        target="target", positive_label=1, negative_label=0,
+        positive_name="positive", negative_name="negative",
+    )
+    cfg = NFCAConfig(
+        dataset="synthetic", n_bins=2, max_intent_size=2,
+        min_extent_size=1, top_n=4, n_epochs=2, random_state=23,
+    )
+    with patch("src.train_eval.get_dataset", return_value=dataset):
+        result = nested_cross_validate(
+            cfg, outer_splits=2, inner_splits=2,
+            candidates=[("small", {"top_n": 4})],
+        )
+
+    assert len(result["folds"]) == 2 * 3
+    assert set(result["folds"]["model"]) == {
+        "NeuralFCA (nested-selected)",
+        "LogReg (binarized)",
+        "RandomForest (binarized)",
+    }
+    assert result["folds"]["fold"].nunique() == 2
+    assert result["folds"]["f1"].between(0, 1).all()
+    assert result["selection"].query("selected")["model"].tolist() == [
+        "small", "small",
+    ]
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 <a href="reports/report.pdf">Course report</a> |
 <a href="reports/presentation.pdf">Presentation</a>
 
-<img src="assets/badges/python.svg" alt="Python 3.14.7">&nbsp;<img src="assets/badges/pytorch.svg" alt="PyTorch 2.15.0">&nbsp;<img src="assets/badges/scikit_learn.svg" alt="scikit-learn 1.9.1">&nbsp;<img src="assets/badges/fcapy.svg" alt="FCApy 0.1.4.5">&nbsp;<img src="assets/badges/xgboost.svg" alt="XGBoost 3.4.1">&nbsp;<img src="assets/badges/numpy.svg" alt="NumPy 2.5.5">&nbsp;<img src="assets/badges/pandas.svg" alt="pandas 3.1.1">&nbsp;<img src="assets/badges/matplotlib.svg" alt="Matplotlib 3.11.2">&nbsp;<img src="assets/badges/tests.svg" alt="self-checks 9/9 passing">
+<img src="assets/badges/python.svg" alt="Python 3.14.7">&nbsp;<img src="assets/badges/pytorch.svg" alt="PyTorch 2.15.0">&nbsp;<img src="assets/badges/scikit_learn.svg" alt="scikit-learn 1.9.1">&nbsp;<img src="assets/badges/fcapy.svg" alt="FCApy 0.1.4.5">&nbsp;<img src="assets/badges/xgboost.svg" alt="XGBoost 3.4.1">&nbsp;<img src="assets/badges/numpy.svg" alt="NumPy 2.5.5">&nbsp;<img src="assets/badges/pandas.svg" alt="pandas 3.1.1">&nbsp;<img src="assets/badges/matplotlib.svg" alt="Matplotlib 3.11.2">&nbsp;<img src="assets/badges/tests.svg" alt="self-checks 10/10 passing">
 
 **S M Gazzali Arafat Nishan**
 
@@ -178,7 +178,7 @@ python -m ipykernel install --user --name neural-fca --display-name "Python (neu
 
 ```bash
 python -m src.experiments            # full experiment suite (~3 min)
-python tests/test_scaling_and_data.py   # pipeline self-checks (9/9 pass)
+python tests/test_scaling_and_data.py   # pipeline self-checks (10/10 pass)
 jupyter lab notebooks/               # 01 EDA -> 02 baselines -> 03 Neural FCA
 ```
 
@@ -187,13 +187,35 @@ attributes are one-hot encoded for baselines and binarized as formal-context
 attributes for Neural FCA. The data loader downloads and caches the public
 dataset on first use.
 
+## Leakage-resistant nested evaluation
+
+Run the primary Pima nested cross-validation benchmark separately:
+
+```bash
+python -m src.nested_evaluation
+```
+
+The default uses 5 outer folds and 3 inner folds. Inner folds select among
+four Neural FCA configurations; a separate calibration subset tunes each
+candidate's F1 threshold. Only the selected configuration is evaluated on each
+outer fold. Logistic Regression and Random Forest are additional matched
+baselines: they use the same fold-fitted binarized features and calibration
+protocol. The outer-fold scores are saved to
+`outputs/metrics/nested_cv_folds.csv`, their mean and standard deviation to
+`nested_cv_summary.csv`, and inner model choices to
+`nested_cv_inner_selection.csv`. These fold summaries are descriptive; folds
+share training data, and five folds are not enough to claim statistical
+significance. The Pima fixed-split results above remain development results
+because earlier experiments reused that test split.
+
 | Command / stage | Artifacts |
 | --- | --- |
 | `python -m src.experiments` | `outputs/metrics/*.csv` (including `titanic_comparison.csv`), `experiments.json`, `protocol_summary.json`, figures, lattice, and explanations |
+| `python -m src.nested_evaluation` | nested-CV fold scores, summary, and inner selection CSVs |
 | `notebooks/01` | EDA figures, binarization spec, `data/processed/` |
 | `notebooks/02` | baseline table (7 models) |
 | `notebooks/03` | lattice, network, training curve, concept cards, activation paths |
-| `tests/test_scaling_and_data.py` | mixed-type binarization, lattice-vs-bruteforce, init formulas, N ≤ 30 guard, metrics |
+| `tests/test_scaling_and_data.py` | mixed-type binarization, lattice-vs-bruteforce, init formulas, N ≤ 30 guard, nested-CV smoke test, metrics |
 
 The report labels auxiliary ablations from an earlier experiment snapshot as
 exploratory. The refreshed main comparison and validation-only selection

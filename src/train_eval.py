@@ -21,9 +21,11 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import f1_score
+from sklearn.model_selection import StratifiedKFold
 
 from . import viz
-from .baselines import run_baselines
+from .baselines import build_baselines, run_baselines
 from .concept_selection import (annotate_stability, coverage_report, interpretability_proxies,
                                 select_top_concepts)
 from .context import compute_disjunctive_lattice
@@ -155,6 +157,21 @@ def prepare_data(
         else:
             train_df = fitval_df
 
+    return _prepare_data_from_frames(
+        cfg, ds, train_df, test_df, val_df=val_df,
+        calibration_df=calibration_df,
+    )
+
+
+def _prepare_data_from_frames(
+    cfg: NFCAConfig,
+    ds: Dataset,
+    train_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    val_df: Optional[pd.DataFrame] = None,
+    calibration_df: Optional[pd.DataFrame] = None,
+) -> PreparedData:
+    """Fit preprocessing on ``train_df`` and transform every held-out frame."""
     y_train = train_df[ds.target].reset_index(drop=True)
     y_test = test_df[ds.target].reset_index(drop=True)
     X_train = train_df[ds.feature_columns].reset_index(drop=True)
@@ -904,3 +921,320 @@ def select_best_on_validation(cfg: NFCAConfig, data_dir: str = "data/raw",
             "network": final, "lattice": final_lattice, "selected": selected,
             "data": data, "config": best_cfg, "metrics": m, "history": history,
             "coverage": coverage_report(final_lattice, selected)}
+
+
+def _tune_binary_threshold(y_true, positive_probability: np.ndarray,
+                           positive_label: int, negative_label: int) -> float:
+    """Choose an F1 threshold using calibration predictions only."""
+    y_true = np.asarray(y_true)
+    if set(np.unique(y_true)) != {negative_label, positive_label}:
+        raise ValueError("Threshold calibration requires both binary classes")
+    best_threshold, best_score = 0.5, -1.0
+    for threshold in np.linspace(0.05, 0.95, 91):
+        prediction = np.where(positive_probability >= threshold,
+                              positive_label, negative_label)
+        score = f1_score(y_true, prediction, pos_label=positive_label,
+                         zero_division=0)
+        if score > best_score:
+            best_threshold, best_score = float(threshold), float(score)
+    return best_threshold
+
+
+def nested_cross_validate(
+    cfg: NFCAConfig,
+    data_dir: str = "data/raw",
+    outer_splits: int = 5,
+    inner_splits: int = 3,
+    calibration_fraction: float = 0.2,
+    candidates: Optional[Sequence[Tuple[str, dict]]] = None,
+) -> Dict[str, pd.DataFrame]:
+    """Nested stratified CV with fold-local preprocessing and matched baselines.
+
+    Candidate selection uses only inner validation folds. Every threshold is
+    tuned on a distinct calibration subset of the corresponding training
+    fold. The outer fold is evaluated once after selecting a candidate. Dense
+    Logistic Regression and Random Forest baselines use the same
+    fold-fitted binarized features and calibration protocol.
+    """
+    if outer_splits < 2 or inner_splits < 2:
+        raise ValueError("outer_splits and inner_splits must both be at least 2")
+    if not 0 < calibration_fraction < 1:
+        raise ValueError("calibration_fraction must be between 0 and 1")
+    if candidates is None:
+        candidates = [
+            ("F1, N=30, attention", {}),
+            ("F1, N=10, attention", {"top_n": 10}),
+            ("purity-any, N=30, attention",
+             {"selection_metric": "purity_any"}),
+            ("F1, N=30, plain head", {"gated_head": False}),
+        ]
+    if not candidates:
+        raise ValueError("At least one Neural FCA candidate is required")
+    if len({label for label, _ in candidates}) != len(candidates):
+        raise ValueError("Candidate labels must be unique")
+    unsupported = {"dataset", "binarization", "n_bins"} & {
+        key for _, overrides in candidates for key in overrides
+    }
+    if unsupported:
+        raise ValueError(
+            "Nested candidates must share dataset and binarization; "
+            f"unsupported overrides: {sorted(unsupported)}"
+        )
+
+    dataset = get_dataset(cfg.dataset, data_dir)
+    frame = mark_zero_as_missing(dataset.df, dataset.zero_as_missing)
+    target = frame[dataset.target].to_numpy()
+    outer_cv = StratifiedKFold(
+        n_splits=outer_splits, shuffle=True, random_state=cfg.random_state,
+    )
+    fold_rows: List[Dict] = []
+    selection_rows: List[Dict] = []
+
+    for outer_fold, (outer_train_idx, outer_test_idx) in enumerate(
+        outer_cv.split(frame, target), start=1,
+    ):
+        outer_train = frame.iloc[outer_train_idx].reset_index(drop=True)
+        outer_test = frame.iloc[outer_test_idx].reset_index(drop=True)
+        inner_cv = StratifiedKFold(
+            n_splits=inner_splits, shuffle=True,
+            random_state=cfg.random_state + outer_fold,
+        )
+        inner_scores: Dict[str, List[float]] = {
+            label: [] for label, _ in candidates
+        }
+        for label in ("LogReg (binarized)", "RandomForest (binarized)"):
+            inner_scores[label] = []
+
+        for inner_fold, (fitval_idx, validation_idx) in enumerate(
+            inner_cv.split(outer_train, outer_train[dataset.target]), start=1,
+        ):
+            fitval = outer_train.iloc[fitval_idx].reset_index(drop=True)
+            validation = outer_train.iloc[validation_idx].reset_index(drop=True)
+            fit_idx, calibration_idx = validation_indices(
+                fitval[dataset.target], fraction=calibration_fraction,
+                random_state=cfg.random_state + outer_fold * 101 + inner_fold,
+            )
+            fit = fitval.iloc[fit_idx].reset_index(drop=True)
+            calibration = fitval.iloc[calibration_idx].reset_index(drop=True)
+
+            fold_data = _prepare_data_from_frames(
+                cfg, dataset, fit, validation, calibration_df=calibration,
+            )
+            if (fold_data.X_calibration_bin is None
+                    or fold_data.y_calibration is None):
+                raise RuntimeError("Nested evaluation requires calibration data")
+
+            for label, overrides in candidates:
+                candidate_cfg = replace(cfg, **overrides)
+                lattice = compute_disjunctive_lattice(
+                    fold_data.X_train_bin, fold_data.y_train,
+                    algorithm=candidate_cfg.lattice_algo,
+                    max_intent_size=candidate_cfg.max_intent_size,
+                    min_extent_size=candidate_cfg.min_extent_size,
+                )
+                if (candidate_cfg.use_stability
+                        or candidate_cfg.selection_metric == "stability"):
+                    annotate_stability(lattice, fold_data.X_train_bin.values)
+                selected = select_top_concepts(
+                    lattice, metric=candidate_cfg.selection_metric,
+                    top_n=candidate_cfg.top_n, alpha=candidate_cfg.alpha,
+                    min_support=candidate_cfg.min_support,
+                    min_purity=candidate_cfg.min_purity,
+                    strategy=candidate_cfg.selection_strategy,
+                )
+                net = build_network(
+                    lattice, selected, fold_data.y_train,
+                    nonlinearity=candidate_cfg.nonlinearity,
+                    init_scheme=candidate_cfg.init_scheme,
+                    attention_head=candidate_cfg.gated_head,
+                    attributes=fold_data.X_train_bin.columns,
+                    seed=cfg.random_state + outer_fold * 101 + inner_fold,
+                )
+                net.fit(
+                    fold_data.X_train_bin, fold_data.y_train,
+                    n_epochs=candidate_cfg.n_epochs, lr=candidate_cfg.lr,
+                    seed=cfg.random_state + outer_fold * 101 + inner_fold,
+                    class_weight=candidate_cfg.class_weight,
+                )
+                threshold = net.tune_threshold(
+                    fold_data.X_calibration_bin, fold_data.y_calibration,
+                )
+                net.decision_threshold_ = threshold
+                score = net.evaluate(fold_data.X_test_bin, fold_data.y_test)["f1"]
+                inner_scores[label].append(float(score))
+
+            baseline_models = build_baselines(
+                random_state=cfg.random_state + outer_fold * 101 + inner_fold,
+            )
+            for label, model_name in (
+                ("LogReg (binarized)", "LogReg"),
+                ("RandomForest (binarized)", "RandomForest"),
+            ):
+                model = baseline_models[model_name]
+                model.fit(fold_data.X_train_bin, fold_data.y_train)
+                positive_index = list(model.classes_).index(dataset.positive_label)
+                calibration_probability = model.predict_proba(
+                    fold_data.X_calibration_bin,
+                )[:, positive_index]
+                threshold = _tune_binary_threshold(
+                    fold_data.y_calibration, calibration_probability,
+                    dataset.positive_label, dataset.negative_label,
+                )
+                validation_probability = model.predict_proba(
+                    fold_data.X_test_bin,
+                )[:, positive_index]
+                validation_prediction = np.where(
+                    validation_probability >= threshold,
+                    dataset.positive_label, dataset.negative_label,
+                )
+                inner_scores[label].append(float(f1_score(
+                    fold_data.y_test, validation_prediction,
+                    pos_label=dataset.positive_label, zero_division=0,
+                )))
+
+        candidate_means = {
+            label: float(np.mean(inner_scores[label]))
+            for label, _ in candidates
+        }
+        best_label = max(candidate_means, key=candidate_means.get)
+        best_cfg = replace(
+            cfg, **dict(candidates)[best_label],
+            random_state=cfg.random_state + outer_fold,
+        )
+        for label, values in inner_scores.items():
+            selection_rows.append({
+                "outer_fold": outer_fold,
+                "model": label,
+                "inner_f1_mean": float(np.mean(values)),
+                "inner_f1_std": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0,
+                "selected": label == best_label,
+            })
+
+        outer_fit_idx, outer_calibration_idx = validation_indices(
+            outer_train[dataset.target], fraction=calibration_fraction,
+            random_state=cfg.random_state + outer_fold * 1009,
+        )
+        outer_fit = outer_train.iloc[outer_fit_idx].reset_index(drop=True)
+        outer_calibration = outer_train.iloc[outer_calibration_idx].reset_index(drop=True)
+        probe_data = _prepare_data_from_frames(
+            best_cfg, dataset, outer_fit, outer_test,
+            calibration_df=outer_calibration,
+        )
+        probe_lattice = compute_disjunctive_lattice(
+            probe_data.X_train_bin, probe_data.y_train,
+            algorithm=best_cfg.lattice_algo,
+            max_intent_size=best_cfg.max_intent_size,
+            min_extent_size=best_cfg.min_extent_size,
+        )
+        if best_cfg.use_stability or best_cfg.selection_metric == "stability":
+            annotate_stability(probe_lattice, probe_data.X_train_bin.values)
+        probe_selected = select_top_concepts(
+            probe_lattice, metric=best_cfg.selection_metric,
+            top_n=best_cfg.top_n, alpha=best_cfg.alpha,
+            min_support=best_cfg.min_support, min_purity=best_cfg.min_purity,
+            strategy=best_cfg.selection_strategy,
+        )
+        probe = build_network(
+            probe_lattice, probe_selected, probe_data.y_train,
+            nonlinearity=best_cfg.nonlinearity,
+            init_scheme=best_cfg.init_scheme,
+            attention_head=best_cfg.gated_head,
+            attributes=probe_data.X_train_bin.columns,
+            seed=best_cfg.random_state,
+        )
+        probe.fit(probe_data.X_train_bin, probe_data.y_train,
+                  n_epochs=best_cfg.n_epochs, lr=best_cfg.lr,
+                  seed=best_cfg.random_state,
+                  class_weight=best_cfg.class_weight)
+        if (probe_data.X_calibration_bin is None
+                or probe_data.y_calibration is None):
+            raise RuntimeError("Outer threshold calibration data are missing")
+        outer_threshold = probe.tune_threshold(
+            probe_data.X_calibration_bin, probe_data.y_calibration,
+        )
+
+        full_data = _prepare_data_from_frames(
+            best_cfg, dataset, outer_train, outer_test,
+        )
+        full_lattice = compute_disjunctive_lattice(
+            full_data.X_train_bin, full_data.y_train,
+            algorithm=best_cfg.lattice_algo,
+            max_intent_size=best_cfg.max_intent_size,
+            min_extent_size=best_cfg.min_extent_size,
+        )
+        if best_cfg.use_stability or best_cfg.selection_metric == "stability":
+            annotate_stability(full_lattice, full_data.X_train_bin.values)
+        full_selected = select_top_concepts(
+            full_lattice, metric=best_cfg.selection_metric,
+            top_n=best_cfg.top_n, alpha=best_cfg.alpha,
+            min_support=best_cfg.min_support, min_purity=best_cfg.min_purity,
+            strategy=best_cfg.selection_strategy,
+        )
+        final_net = build_network(
+            full_lattice, full_selected, full_data.y_train,
+            nonlinearity=best_cfg.nonlinearity,
+            init_scheme=best_cfg.init_scheme,
+            attention_head=best_cfg.gated_head,
+            attributes=full_data.X_train_bin.columns,
+            seed=best_cfg.random_state,
+        )
+        final_net.fit(
+            full_data.X_train_bin, full_data.y_train,
+            n_epochs=best_cfg.n_epochs, lr=best_cfg.lr,
+            seed=best_cfg.random_state, class_weight=best_cfg.class_weight,
+        )
+        final_net.decision_threshold_ = outer_threshold
+        nfca_metrics = final_net.evaluate(full_data.X_test_bin, full_data.y_test)
+        fold_rows.append({
+            "fold": outer_fold, "model": "NeuralFCA (nested-selected)",
+            "selected_candidate": best_label, "threshold": outer_threshold,
+            **{key: value for key, value in nfca_metrics.items()
+               if key != "confusion_matrix"},
+        })
+
+        matched_models = build_baselines(random_state=best_cfg.random_state)
+        for label, model_name in (
+            ("LogReg (binarized)", "LogReg"),
+            ("RandomForest (binarized)", "RandomForest"),
+        ):
+            probe_model = matched_models[model_name]
+            probe_model.fit(probe_data.X_train_bin, probe_data.y_train)
+            positive_index = list(probe_model.classes_).index(dataset.positive_label)
+            calibration_probability = probe_model.predict_proba(
+                probe_data.X_calibration_bin,
+            )[:, positive_index]
+            threshold = _tune_binary_threshold(
+                probe_data.y_calibration, calibration_probability,
+                dataset.positive_label, dataset.negative_label,
+            )
+            final_model = build_baselines(
+                random_state=best_cfg.random_state,
+            )[model_name]
+            final_model.fit(full_data.X_train_bin, full_data.y_train)
+            test_probability = final_model.predict_proba(
+                full_data.X_test_bin,
+            )[:, positive_index]
+            test_prediction = np.where(
+                test_probability >= threshold,
+                dataset.positive_label, dataset.negative_label,
+            )
+            metrics = compute_metrics(
+                full_data.y_test, test_prediction, test_probability,
+            )
+            fold_rows.append({
+                "fold": outer_fold, "model": label, "threshold": threshold,
+                **{key: value for key, value in metrics.items()
+                   if key != "confusion_matrix"},
+            })
+        print(f"[nested-cv] outer fold {outer_fold}/{outer_splits}: "
+              f"selected {best_label}")
+
+    folds = pd.DataFrame(fold_rows)
+    metric_names = ["f1", "accuracy", "precision", "recall", "roc_auc"]
+    summary = folds.groupby("model")[metric_names].agg(["mean", "std"])
+    summary.columns = [f"{metric}_{stat}" for metric, stat in summary.columns]
+    return {
+        "folds": folds,
+        "summary": summary.reset_index(),
+        "selection": pd.DataFrame(selection_rows),
+    }
